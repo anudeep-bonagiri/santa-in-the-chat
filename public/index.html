@@ -7,125 +7,258 @@
 <meta name="description" content="Your Secret Santa, run by text. No app, no signup. Draws names, keeps them secret, passes wishlists and anonymous questions.">
 <meta property="og:title" content="Santa in the Chat">
 <meta property="og:description" content="Your Secret Santa, run by text. No app, no signup.">
+<meta name="theme-color" content="#E7D3EF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root { --paper:#fbf6ee; --ink:#1d2a22; --muted:#5d6b62; --pine:#1f4d3a; --berry:#b3261e; --line:#e6ddcf; --bubble:#e9e9eb; --blue:#0a84ff; }
+  :root {
+    --rose:#F6D9E4; --lilac:#D6C6F2; --peri:#A9B6F3;
+    --ink:#17142E; --muted:#5B5672; --line:#E4DDF0; --page:#F7F4FB;
+    --berry:#C8173F; --berry-dark:#8E0F2C; --blue:#0A84FF; --grey:#E9E9EB;
+    --sf:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 Inter, system-ui, sans-serif; }
-  a { color:var(--pine); }
-  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
-  header.hero { padding:40px 20px 28px; }
-  .kicker { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--berry); font-weight:600; }
-  h1 { font-family:Fraunces, Georgia, serif; font-weight:800; font-size:clamp(40px, 7vw, 72px); line-height:1; margin:10px 0 14px; letter-spacing:-.02em; }
-  .lede { font-size:clamp(18px, 2.4vw, 22px); color:var(--muted); max-width:34ch; margin:0 0 24px; }
-  .cta { display:inline-flex; align-items:center; gap:10px; background:var(--berry); color:#fff; text-decoration:none; font-weight:600; font-size:20px; padding:16px 26px; border-radius:999px; box-shadow:0 6px 0 #7f1a14; }
-  .cta:active { transform:translateY(3px); box-shadow:0 3px 0 #7f1a14; }
-  .num { margin-top:12px; color:var(--muted); font-size:14px; }
-  .num b { color:var(--ink); }
-  .grid { display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; }
-  .phone { background:#fff; border:1px solid var(--line); border-radius:28px; padding:18px 14px; max-width:360px; margin-left:auto; box-shadow:0 20px 40px -24px rgba(0,0,0,.25); }
-  .phone .who { text-align:center; font-size:12px; color:var(--muted); margin-bottom:10px; }
-  .b { max-width:82%; padding:8px 12px; border-radius:18px; margin:6px 0; font-size:15px; line-height:1.35; white-space:pre-wrap; word-wrap:break-word; }
-  .b.me { background:var(--blue); color:#fff; margin-left:auto; border-bottom-right-radius:6px; }
-  .b.them { background:var(--bubble); border-bottom-left-radius:6px; }
-  .b.ink { background:repeating-linear-gradient(45deg,#d8d8dc 0 3px,#e9e9eb 3px 6px); color:transparent; cursor:pointer; user-select:none; position:relative; }
-  .b.ink::after { content:"swipe to reveal"; position:absolute; left:12px; top:8px; color:#8a8a8e; font-size:13px; }
-  .b.ink.open { background:var(--bubble); color:var(--ink); }
-  .b.ink.open::after { content:none; }
-  section { padding:44px 0; border-top:1px solid var(--line); }
-  h2 { font-family:Fraunces, Georgia, serif; font-size:32px; margin:0 0 8px; letter-spacing:-.01em; }
-  .sub { color:var(--muted); margin:0 0 22px; max-width:60ch; }
-  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
-  .step { background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; }
-  .step b { display:block; font-family:Fraunces, Georgia, serif; font-size:20px; margin-bottom:4px; }
-  .step code { background:#f3efe6; padding:1px 6px; border-radius:6px; font-size:13px; }
-  .tester { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-  .tphone { background:#fff; border:1px solid var(--line); border-radius:20px; display:flex; flex-direction:column; height:440px; }
-  .tphone h3 { margin:0; padding:10px 14px; font-size:14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
-  .tphone h3 span { color:var(--muted); font-weight:500; }
-  .thread { flex:1; overflow-y:auto; padding:8px 12px; }
-  .tform { display:flex; gap:6px; padding:8px; border-top:1px solid var(--line); }
-  .tform input { flex:1; border:1px solid var(--line); border-radius:999px; padding:8px 12px; font:inherit; font-size:14px; min-width:0; }
-  .tform button { border:0; background:var(--blue); color:#fff; border-radius:999px; padding:0 14px; font-weight:600; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; padding:0 8px 8px; }
-  .chips button { border:1px solid var(--line); background:#faf8f3; border-radius:999px; padding:4px 10px; font-size:12px; cursor:pointer; }
-  .bar { display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
-  .btn2 { border:1px solid var(--pine); color:var(--pine); background:transparent; border-radius:999px; padding:8px 16px; font-weight:600; cursor:pointer; font:inherit; font-weight:600; }
-  .live { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px; max-width:640px; }
-  .live .row { display:flex; gap:10px; padding:6px 0; border-bottom:1px dashed var(--line); font-size:14px; }
-  .live .row:last-child { border:0; }
-  .live .dir { width:46px; flex:none; color:var(--muted); font-size:12px; padding-top:2px; }
-  .muted { color:var(--muted); font-size:14px; }
-  footer { padding:30px 0 50px; color:var(--muted); font-size:14px; border-top:1px solid var(--line); }
-  @media (max-width: 820px) {
-    .grid { grid-template-columns:1fr; gap:24px; }
-    .phone { margin:0 auto; }
-    .steps { grid-template-columns:1fr 1fr; }
-    .tester { grid-template-columns:1fr; }
-    .tphone { height:380px; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--page); color:var(--ink); font:17px/1.55 "Schibsted Grotesk", system-ui, sans-serif; }
+  a { color:inherit; }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:3px; border-radius:8px; }
+  .wrap { max-width:1120px; margin:0 auto; padding-left:24px; padding-right:24px; }
+
+  /* Hero: frosted-window gradient, giant word behind a real phone */
+  .hero { position:relative; overflow:hidden; isolation:isolate;
+    background:
+      radial-gradient(70% 70% at 0% 0%, var(--rose) 0%, transparent 70%),
+      radial-gradient(60% 70% at 100% 10%, var(--peri) 0%, transparent 70%),
+      linear-gradient(165deg, #EFD6EA 0%, var(--lilac) 55%, #B8BEF2 100%); }
+  .nav { display:flex; justify-content:space-between; align-items:center; padding-top:20px; padding-bottom:20px; position:relative; z-index:2; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:18px; letter-spacing:-.01em; text-decoration:none; }
+  .brand .av { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(180deg,#B0B3BC,#8B8E98); font-size:18px; }
+  .nav nav { display:flex; gap:22px; font-weight:500; font-size:15px; }
+  .nav nav a { text-decoration:none; opacity:.8; }
+  .nav nav a:hover { opacity:1; }
+  .hero-grid { position:relative; z-index:2; display:grid; grid-template-columns:1.05fr .95fr; gap:40px; align-items:center; padding-bottom:110px; }
+  h1 { font-weight:900; font-size:clamp(46px, 7.2vw, 88px); line-height:.94; letter-spacing:-.045em; margin:0 0 20px; }
+  .lede { font-size:clamp(18px, 2vw, 21px); color:#3E3858; max-width:36ch; margin:0 0 30px; }
+  .cta { display:inline-flex; align-items:center; gap:12px; background:var(--berry); color:#fff; text-decoration:none; font-weight:700; font-size:21px; padding:17px 30px 17px 24px; border-radius:999px; box-shadow:0 6px 0 var(--berry-dark), 0 18px 30px -12px rgba(142,15,44,.55); transition:transform .08s, box-shadow .08s; }
+  .cta:active { transform:translateY(4px); box-shadow:0 2px 0 var(--berry-dark), 0 8px 16px -10px rgba(142,15,44,.5); }
+  .cta svg { flex:none; }
+  .num { margin-top:16px; color:#3E3858; font-size:15px; }
+  .num b { color:var(--ink); white-space:nowrap; }
+  .alt { display:inline-block; margin-top:6px; font-size:15px; font-weight:500; }
+  .psst { position:absolute; z-index:1; left:50%; bottom:-.16em; transform:translateX(-50%); font-weight:900; font-size:clamp(150px, 30vw, 420px); line-height:1; letter-spacing:-.07em; color:#fff; opacity:.72; pointer-events:none; user-select:none; white-space:nowrap; }
+
+  /* Phone */
+  .iphone { position:relative; width:340px; max-width:100%; margin-left:auto; background:#000; border-radius:54px; padding:11px; box-shadow:0 40px 80px -30px rgba(40,20,90,.55), inset 0 0 0 2px #2b2b30; }
+  .screen { background:#fff; border-radius:44px; overflow:hidden; height:640px; display:flex; flex-direction:column; font-family:var(--sf); }
+  .status { display:flex; justify-content:space-between; align-items:center; padding:14px 26px 0; font-size:15px; font-weight:600; height:46px; }
+  .island { width:96px; height:28px; background:#000; border-radius:20px; }
+  .status .r { display:flex; gap:5px; align-items:center; }
+  .contact { text-align:center; padding:6px 0 10px; border-bottom:1px solid #EFEFF2; background:rgba(249,249,251,.9); }
+  .contact .av { width:46px; height:46px; margin:0 auto 4px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(180deg,#B0B3BC,#8B8E98); font-size:25px; }
+  .contact div { font-size:12px; color:#1c1c1e; }
+  .thread { flex:1; overflow-y:auto; padding:10px 12px 14px; display:flex; flex-direction:column; }
+  .compose { display:flex; gap:8px; align-items:center; padding:8px 12px 22px; }
+  .compose .field { flex:1; border:1px solid #D1D1D6; border-radius:999px; padding:7px 14px; font-size:15px; color:#8E8E93; }
+  .send { width:30px; height:30px; border-radius:50%; background:var(--blue); color:#fff; display:grid; place-items:center; flex:none; border:0; padding:0; cursor:pointer; }
+
+  /* Bubbles */
+  .b { max-width:78%; padding:7px 12px; border-radius:18px; margin:2px 0; font:15px/1.32 var(--sf); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .b + .b.me, .b.them + .b.them { margin-top:2px; }
+  .b.me + .b.them, .b.them + .b.me { margin-top:10px; }
+  .b.me { background:var(--blue); color:#fff; align-self:flex-end; border-bottom-right-radius:5px; }
+  .b.them { background:var(--grey); color:#000; align-self:flex-start; border-bottom-left-radius:5px; }
+  .meta { font:11px/1.2 var(--sf); color:#8E8E93; margin:3px 4px 4px; }
+  .meta.r { align-self:flex-end; }
+  /* Invisible ink: the bubble is real, the words are hidden under drifting dust until you tap */
+  .b.ink { position:relative; color:transparent; cursor:pointer; overflow:hidden; transition:color .9s ease .15s; }
+  .b.ink.open { color:#000; cursor:default; }
+  .b.ink.open:focus, .b.ink.open:focus-visible { outline:none; }
+  .b.ink .dust { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+
+  /* One orchestrated moment: the hero thread plays in once */
+  .play .b, .play .meta { opacity:0; animation:pop .42s cubic-bezier(.2,.9,.3,1.25) forwards; animation-delay:calc(var(--i) * 520ms + 300ms); }
+  .play .b.ink { animation:pop .42s cubic-bezier(.2,.9,.3,1.25) forwards; animation-delay:calc(var(--i) * 520ms + 300ms); }
+  @keyframes pop { from { opacity:0; transform:translateY(8px) scale(.94); } to { opacity:1; transform:none; } }
+
+  /* Sections */
+  section { padding-top:88px; padding-bottom:88px; }
+  section + section { border-top:1px solid var(--line); }
+  h2 { font-weight:900; font-size:clamp(34px, 4.4vw, 52px); line-height:1; letter-spacing:-.035em; margin:0 0 14px; }
+  .sub { color:var(--muted); margin:0 0 36px; max-width:58ch; font-size:18px; }
+
+  .steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, 1fr); gap:28px; counter-reset:s; }
+  .steps li { counter-increment:s; display:flex; flex-direction:column; }
+  .steps li::before { content:counter(s); font-weight:900; font-size:15px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:var(--ink); color:#fff; margin-bottom:16px; }
+  .steps .b { align-self:flex-start; margin:0 0 12px; font-size:16px; }
+  .steps p { margin:0; color:var(--muted); font-size:16px; }
+  .steps code, .note code { font:600 14px var(--sf); background:#ECE6F6; padding:1px 6px; border-radius:6px; color:var(--ink); }
+  .note { margin:40px 0 0; padding:18px 22px; border-radius:20px; background:#fff; border:1px solid var(--line); max-width:720px; color:var(--muted); }
+  .note b { color:var(--ink); }
+
+  .try { background:linear-gradient(180deg, var(--page), #EDE6F8); }
+  .bar { display:flex; gap:12px; align-items:center; margin-bottom:30px; flex-wrap:wrap; }
+  .btn { border:0; background:var(--ink); color:#fff; border-radius:999px; padding:12px 22px; font:700 16px "Schibsted Grotesk", system-ui, sans-serif; cursor:pointer; }
+  .btn.ghost { background:transparent; color:var(--ink); box-shadow:inset 0 0 0 2px var(--ink); }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  #status { color:var(--muted); font-size:15px; }
+  .tester { display:grid; grid-template-columns:repeat(3, 1fr); gap:26px; }
+  .tcol h3 { margin:0 0 12px; font-size:19px; font-weight:800; letter-spacing:-.01em; }
+  .tcol h3 span { font-weight:500; color:var(--muted); font-size:15px; margin-left:6px; }
+  .tphone { background:#000; border-radius:44px; padding:9px; box-shadow:0 30px 60px -32px rgba(40,20,90,.5), inset 0 0 0 2px #2b2b30; }
+  .tphone .screen { height:520px; border-radius:36px; }
+  .tphone .contact { padding-top:16px; }
+  .tphone .contact .av { width:38px; height:38px; font-size:21px; }
+  .chips { display:flex; gap:6px; padding:8px 10px 0; overflow-x:auto; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chips button { flex:none; border:1px solid #D1D1D6; background:#fff; color:var(--blue); border-radius:999px; padding:5px 11px; font:500 13px var(--sf); cursor:pointer; }
+  .tform { display:flex; gap:8px; align-items:center; padding:8px 10px 16px; }
+  .tform input { flex:1; min-width:0; border:1px solid #D1D1D6; border-radius:999px; padding:7px 14px; font:15px var(--sf); color:#000; background:#fff; }
+  .tform input::placeholder { color:#8E8E93; }
+
+  .live { max-width:560px; background:#fff; border-radius:28px; padding:18px; border:1px solid var(--line); display:flex; flex-direction:column; }
+  .live .who { font:11px var(--sf); color:#8E8E93; margin:8px 6px 2px; }
+  .live .who.r { align-self:flex-end; }
+  .muted { color:var(--muted); font-size:15px; }
+  .links { margin-top:16px; display:flex; gap:18px; flex-wrap:wrap; font-size:14px; color:var(--muted); }
+
+  footer { padding-top:40px; padding-bottom:56px; color:var(--muted); font-size:15px; border-top:1px solid var(--line); }
+  footer p { max-width:70ch; margin:0; }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns:1fr; gap:44px; padding-bottom:90px; }
+    .iphone { margin:0 auto; width:320px; }
+    .screen { height:580px; }
+    .steps { grid-template-columns:1fr 1fr; gap:34px 24px; }
+    .tester { grid-template-columns:1fr; max-width:380px; }
+    .nav nav { display:none; }
+  }
+  @media (max-width: 520px) {
+    .steps { grid-template-columns:1fr; }
+    section { padding-top:64px; padding-bottom:64px; }
+    .cta { font-size:19px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    .play .b, .play .meta, .play .b.ink { animation:none; opacity:1; }
   }
 </style>
 <script src="https://app.merryshipmas.com/u.js" data-project="santa-in-the-chat-edda3e" defer></script>
 </head>
 <body>
-<header class="hero wrap">
-  <div class="grid">
+<header class="hero">
+  <div class="nav wrap">
+    <a class="brand" href="/"><span class="av" aria-hidden="true">🎅</span>Santa in the Chat</a>
+    <nav aria-label="Sections"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#live">Live line</a></nav>
+  </div>
+  <div class="hero-grid wrap">
     <div>
-      <div class="kicker">Secret Santa, by text</div>
-      <h1>Santa in the Chat</h1>
-      <p class="lede">I draw the names, keep them secret, pass along wishlists, and let you ask your giftee anything without giving yourself away. No app. No signup.</p>
-      <a class="cta" id="startBtn" href="sms:?&body=START">Text START <span aria-hidden="true">→</span></a>
+      <h1>Secret Santa, run by text.</h1>
+      <p class="lede">Santa draws the names, keeps them secret, passes along wishlists, and lets you ask your giftee anything without giving yourself away. It all happens in iMessage. No app, no signup.</p>
+      <a class="cta" id="startBtn" href="sms:?&body=START">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.6 3.4 6.1-.2 1.5-.9 2.8-1.9 3.7 2 .1 3.9-.6 5.3-1.7 1 .3 2.1.4 3.2.4 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>
+        Text START
+      </a>
       <div class="num" id="numLine">Opens Messages with START ready to send.</div>
+      <a class="alt" href="#try">No iPhone? Try it in your browser</a>
     </div>
-    <div class="phone" aria-label="Example conversation">
-      <div class="who">Santa in the Chat</div>
-      <div class="b me">DRAW</div>
-      <div class="b them">Names drawn for 6 people! Everyone just got their person in a private text, hidden under invisible ink.</div>
-      <div class="b them ink" onclick="this.classList.add('open')">You're Secret Santa for Mom. Budget $30, swap Thu Dec 24. Their wishlist: a good olive oil, warm gloves</div>
-      <div class="b me">ASK what size gloves?</div>
-      <div class="b them">Sent to Mom anonymously. I'll text you her answer.</div>
-      <div class="b them">Mom answered: "Medium, and I love green"</div>
+    <div class="iphone" aria-label="Example conversation with Santa in the Chat">
+      <div class="screen">
+        <div class="status" aria-hidden="true"><span>9:41</span><span class="island"></span><span class="r">
+          <svg width="18" height="11" viewBox="0 0 18 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="6" rx="1"/><rect x="10" y="2.5" width="3" height="8.5" rx="1"/><rect x="15" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2"/><rect x="24" y="4" width="1.6" height="4" rx=".8" opacity=".4"/></svg></span></div>
+        <div class="contact"><div class="av" aria-hidden="true">🎅</div><div>Santa in the Chat</div></div>
+        <div class="thread play" id="heroThread">
+          <div class="b me" style="--i:0">DRAW</div>
+          <div class="b them" style="--i:1">Names are drawn for 6 people! Everyone just got their person in a private text, hidden under invisible ink.</div>
+          <div class="b them ink" style="--i:2" tabindex="0" role="button" aria-label="Hidden message. Tap to reveal." onclick="reveal(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();reveal(this)}">You're Secret Santa for Mom. Budget $30, swap Thu Dec 24. Their wishlist: a good olive oil, warm gloves</div>
+          <div class="meta" style="--i:2">Sent with Invisible Ink. Tap to reveal.</div>
+          <div class="b me" style="--i:3">ASK what size gloves?</div>
+          <div class="b them" style="--i:4">Sent to Mom without your name. I'll text you the answer.</div>
+          <div class="b them" style="--i:5">Mom answered: "Medium, and I love green"</div>
+        </div>
+        <div class="compose" aria-hidden="true"><div class="field">iMessage</div><span class="send"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 12V2M2.5 6.5 7 2l4.5 4.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      </div>
     </div>
   </div>
+  <div class="psst" aria-hidden="true">psst</div>
 </header>
 
-<section class="wrap">
+<section class="wrap" id="how">
   <h2>How it works</h2>
-  <p class="sub">Everything happens in iMessage. Each person joins in their own private thread, so nobody, not even the organizer, sees who has whom.</p>
-  <div class="steps">
-    <div class="step"><b>1. Start</b>Text <code>NEW</code>. Pick a name, a budget and the swap date. You get a code and a message to forward.</div>
-    <div class="step"><b>2. Join</b>Friends text <code>JOIN ELF-4821</code> or tap the link. Each adds a wishlist with <code>WISH</code>.</div>
-    <div class="step"><b>3. Draw</b>Text <code>DRAW</code>. Everyone gets their person privately, under invisible ink. Couples can be kept apart with <code>EXCLUDE</code>.</div>
-    <div class="step"><b>4. Ask</b><code>ASK</code> sends your giftee a question without your name. <code>BOUGHT</code> and <code>REMIND</code> keep everyone on track.</div>
-  </div>
-  <p class="muted" style="margin-top:14px">Already in a family group chat? Add the number to it and say "start a secret santa". I post the code there and keep the draw private.</p>
+  <p class="sub">Everyone talks to Santa in their own private thread, so nobody, not even the organizer, sees who has whom.</p>
+  <ol class="steps">
+    <li><div class="b me">NEW</div><p>Pick a name, a budget and the swap date. You get a code and an invite to forward.</p></li>
+    <li><div class="b me">JOIN ELF-4821</div><p>Friends join from their own phones and add a wishlist with <code>WISH</code>.</p></li>
+    <li><div class="b me">DRAW</div><p>Everyone gets their person privately, under invisible ink. <code>EXCLUDE</code> keeps couples apart.</p></li>
+    <li><div class="b me">ASK what size?</div><p>Santa passes your question along without your name. <code>BOUGHT</code> and <code>REMIND</code> keep everyone on track.</p></li>
+  </ol>
+  <p class="note"><b>Already have a family group chat?</b> Add Santa's number to it and say "start a secret santa". Santa posts the code there and keeps the draw private.</p>
 </section>
 
-<section class="wrap" id="try">
-  <h2>No iPhone? Try it here</h2>
-  <p class="sub">Three people, one Secret Santa. This runs the same brain as the real line, in a separate sandbox, and nothing gets texted.</p>
-  <div class="bar">
-    <button class="btn2" id="autoplay">Play a full exchange</button>
-    <button class="btn2" id="reset">Start over</button>
-    <span class="muted" id="status"></span>
+<section class="try" id="try">
+  <div class="wrap">
+    <h2>No iPhone? Try it here</h2>
+    <p class="sub">Three people, one Secret Santa. This runs the same brain as the real line in a separate sandbox, and nothing gets texted.</p>
+    <div class="bar">
+      <button class="btn" id="autoplay">Play a full exchange</button>
+      <button class="btn ghost" id="reset">Start over</button>
+      <span id="status" aria-live="polite"></span>
+    </div>
+    <div class="tester" id="tester"></div>
   </div>
-  <div class="tester" id="tester"></div>
 </section>
 
-<section class="wrap">
+<section class="wrap" id="live">
   <h2>Live on the real line</h2>
-  <p class="sub">The last five turns on the iMessage number, with phone numbers, emails and names removed.</p>
-  <div class="live" id="live"><div class="muted">Loading…</div></div>
-  <p class="muted" style="margin-top:10px"><a href="/api/turns">/api/turns</a> · <a href="/api/health">/api/health</a> · POST /api/brain</p>
+  <p class="sub">The last five texts on the iMessage number, with phone numbers, emails and names removed.</p>
+  <div class="live" id="liveBox"><div class="muted">Loading the latest texts</div></div>
+  <div class="links"><a href="/api/turns">/api/turns</a><a href="/api/health">/api/health</a><span>POST /api/brain</span></div>
 </section>
 
 <footer class="wrap">
-  Built for Merry Shipmas 2026, Linq challenge "One Text Away". Your number stays on our server; we never show it, sell it or text you unless you text first. Text STOP to quit.
+  <p>Built for Merry Shipmas 2026, Linq challenge "One Text Away". Your number stays on our server. We never show it, sell it, or text you unless you text first. Text STOP to quit.</p>
 </footer>
 
 <script>
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function reveal(b) {
+  if (b.classList.contains("open")) return;
+  b.classList.add("open"); b.removeAttribute("role"); b.setAttribute("aria-label", b.textContent);
+  if (b._dust) b._dust();
+}
+// Invisible ink: drifting, twinkling dust over the words; tapping blows it away
+function inkify(b) {
+  const c = document.createElement("canvas"); c.className = "dust"; c.setAttribute("aria-hidden", "true"); b.append(c);
+  const ctx = c.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = b.clientWidth, h = b.clientHeight; c.width = w * dpr; c.height = h * dpr; ctx.scale(dpr, dpr);
+  const parts = Array.from({ length: Math.round(w * h / 11) }, () => ({
+    x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .22, vy: (Math.random() - .5) * .22,
+    r: Math.random() * .8 + .35, t: Math.random() * 6.28, s: Math.random() * .05 + .015, light: Math.random() < .4 }));
+  let fade = 1, going = false;
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    for (const p of parts) {
+      const a = (.3 + .7 * Math.abs(Math.sin(p.t))) * fade;
+      ctx.fillStyle = p.light ? "rgba(255,255,255," + a + ")" : "rgba(58,58,68," + a * .85 + ")";
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+    }
+  }
+  function step() {
+    const open = b.classList.contains("open");
+    for (const p of parts) {
+      if (open) { p.vx = p.vx * 1.1 + (Math.random() - .5) * .4; p.vy = p.vy * 1.1 - .06; }
+      p.x += p.vx; p.y += p.vy; p.t += p.s;
+      if (!open) { if (p.x < 0) p.x += w; if (p.x > w) p.x -= w; if (p.y < 0) p.y += h; if (p.y > h) p.y -= h; }
+    }
+    if (open) fade -= .035;
+    if (fade <= 0) { c.remove(); return; }
+    draw(); requestAnimationFrame(step);
+  }
+  if (STILL) { draw(); b._dust = () => c.remove(); }
+  else { b._dust = () => {}; requestAnimationFrame(step); }
+}
+document.querySelectorAll(".b.ink").forEach(inkify);
 const PEOPLE = [
   { id: "you", label: "You", note: "organizer" },
   { id: "mom", label: "Mom", note: "joins" },
@@ -135,22 +268,24 @@ let session = localStorage.getItem("sitc-session") || Math.random().toString(36)
 localStorage.setItem("sitc-session", session);
 let lastCode = null;
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+const SEND_ICON = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 12V2M2.5 6.5 7 2l4.5 4.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function build() {
   const root = document.getElementById("tester"); root.innerHTML = "";
   for (const p of PEOPLE) {
-    const box = el("div", "tphone"); box.id = "p-" + p.id;
-    const h = el("h3"); h.append(el("b", null, p.label), el("span", null, p.note)); box.append(h);
-    box.append(el("div", "thread"));
-    const chips = el("div", "chips"); box.append(chips);
-    const f = el("form", "tform"); const i = el("input"); i.placeholder = "Text Santa…"; i.setAttribute("aria-label", "Message as " + p.label);
-    const b = el("button", null, "Send"); f.append(i, b);
+    const col = el("div", "tcol");
+    const h = el("h3", null, p.label); h.append(el("span", null, p.note)); col.append(h);
+    const phone = el("div", "tphone"); phone.id = "p-" + p.id;
+    const screen = el("div", "screen");
+    const c = el("div", "contact"); const av = el("div", "av", "🎅"); av.setAttribute("aria-hidden", "true"); c.append(av, el("div", null, "Santa in the Chat"));
+    screen.append(c, el("div", "thread"), el("div", "chips"));
+    const f = el("form", "tform"); const i = el("input"); i.placeholder = "iMessage"; i.setAttribute("aria-label", "Text Santa as " + p.label);
+    const b = el("button", "send"); b.innerHTML = SEND_ICON; b.setAttribute("aria-label", "Send"); f.append(i, b);
     f.onsubmit = (ev) => { ev.preventDefault(); if (i.value.trim()) { send(p.id, i.value.trim()); i.value = ""; } };
-    box.append(f); root.append(box);
+    screen.append(f); phone.append(screen); col.append(phone); root.append(col);
   }
   refreshChips();
 }
-
 function chipsFor(id) {
   if (id === "you") return ["START", "NEW", "WHO", "DRAW", "REMIND"];
   return [lastCode ? "JOIN " + lastCode : "START", "WISH warm gloves", "GIFTEE", "ASK favorite color?", "ANSWER green!", "BOUGHT"];
@@ -164,8 +299,17 @@ function refreshChips() {
 function bubble(id, text, mine, effect) {
   const th = document.querySelector("#p-" + id + " .thread");
   const b = el("div", "b " + (mine ? "me" : "them") + (effect === "invisible" ? " ink" : ""), text);
-  if (effect === "invisible") b.onclick = () => b.classList.add("open");
-  th.append(b); th.scrollTop = th.scrollHeight;
+  th.append(b);
+  if (effect === "invisible") {
+    b.tabIndex = 0; b.setAttribute("role", "button"); b.setAttribute("aria-label", "Hidden message. Tap to reveal.");
+    b.onclick = () => reveal(b);
+    inkify(b);
+    b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); reveal(b); } };
+    th.append(el("div", "meta", "Sent with Invisible Ink. Tap to reveal."));
+  } else if (effect && effect !== "invisible") {
+    th.append(el("div", "meta" + (mine ? " r" : ""), "Sent with " + effect[0].toUpperCase() + effect.slice(1)));
+  }
+  th.scrollTop = th.scrollHeight;
 }
 async function send(id, text) {
   bubble(id, text, true);
@@ -179,22 +323,26 @@ async function send(id, text) {
       bubble(target, rep.text, false, rep.effect);
       const m = rep.text.match(/JOIN ([A-Z]{3,5}-\d{4})/); if (m) { lastCode = m[1]; refreshChips(); }
     }
-    document.getElementById("status").textContent = "Replied in " + j.ms + " ms";
+    document.getElementById("status").textContent = "Santa replied in " + j.ms + " ms";
     loadLive();
     return j;
-  } catch (e) { bubble(id, "Couldn't reach Santa: " + e.message, false); }
+  } catch (e) { bubble(id, "Santa didn't answer (" + e.message + "). Send it again.", false); }
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-document.getElementById("autoplay").onclick = async () => {
-  resetSession();
-  const script = [["you", "NEW"], ["you", "The Family"], ["you", "30"], ["you", "Dec 24"], ["you", "Anu"]];
-  for (const [p, t] of script) { await send(p, t); await wait(650); }
-  const more = [["mom", "JOIN " + lastCode], ["mom", "Mom"], ["mom", "WISH a good olive oil, warm gloves"], ["sam", "JOIN " + lastCode], ["sam", "Sam"], ["you", "WHO"], ["you", "DRAW"]];
-  for (const [p, t] of more) { await send(p, t); await wait(750); }
-  for (const id of ["you", "sam"]) {
-    const reveal = [...document.querySelectorAll("#p-" + id + " .b.ink")].pop();
-    if (reveal && /for Mom/.test(reveal.textContent)) { await send(id, "ASK what size gloves?"); await wait(700); await send("mom", "ANSWER medium, and I love green"); break; }
-  }
+document.getElementById("autoplay").onclick = async (ev) => {
+  const btn = ev.currentTarget; btn.disabled = true;
+  try {
+    resetSession();
+    document.getElementById("tester").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const script = [["you", "NEW"], ["you", "The Family"], ["you", "30"], ["you", "Dec 24"], ["you", "Anu"]];
+    for (const [p, t] of script) { await send(p, t); await wait(650); }
+    const more = [["mom", "JOIN " + lastCode], ["mom", "Mom"], ["mom", "WISH a good olive oil, warm gloves"], ["sam", "JOIN " + lastCode], ["sam", "Sam"], ["you", "WHO"], ["you", "DRAW"]];
+    for (const [p, t] of more) { await send(p, t); await wait(750); }
+    for (const id of ["you", "sam"]) {
+      const r = [...document.querySelectorAll("#p-" + id + " .b.ink")].pop();
+      if (r && /for Mom/.test(r.textContent)) { await wait(500); reveal(r); await wait(700); await send(id, "ASK what size gloves?"); await wait(700); await send("mom", "ANSWER medium, and I love green"); break; }
+    }
+  } finally { btn.disabled = false; }
 };
 function resetSession() { session = Math.random().toString(36).slice(2, 12); localStorage.setItem("sitc-session", session); lastCode = null; build(); }
 document.getElementById("reset").onclick = resetSession;
@@ -202,10 +350,14 @@ document.getElementById("reset").onclick = resetSession;
 async function loadLive() {
   try {
     const j = await (await fetch("/api/turns")).json();
-    const box = document.getElementById("live"); box.innerHTML = "";
-    if (!j.turns.length) { box.append(el("div", "muted", "No turns yet. Text START to be the first.")); return; }
-    if (j.source !== "linq") box.append(el("div", "muted", "No texts on the real line yet, so these are from the web tester."));
-    for (const t of j.turns) { const r = el("div", "row"); r.append(el("div", "dir", t.dir === "in" ? "person" : "Santa"), el("div", null, t.text)); box.append(r); }
+    const box = document.getElementById("liveBox"); box.innerHTML = "";
+    if (!j.turns.length) { box.append(el("div", "muted", "No texts yet. Text START to be the first.")); return; }
+    if (j.source !== "linq") box.append(el("div", "muted", "No texts on the real line yet, so these come from the web tester."));
+    for (const t of j.turns) {
+      const mine = t.dir === "in";
+      box.append(el("div", "who" + (mine ? " r" : ""), mine ? "Someone" : "Santa"));
+      box.append(el("div", "b " + (mine ? "me" : "them"), t.text));
+    }
   } catch { }
 }
 async function loadNumber() {
