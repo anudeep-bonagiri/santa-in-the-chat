@@ -21,12 +21,20 @@
   <div class="code" id="code"></div>
   <a class="cta" id="join" href="#">Tap to join by text</a>
   <p id="hint">This opens Messages with your join code ready. Hit send, then tell Santa your name.</p>
+  <div id="qrbox" style="display:none;margin:26px auto 0">
+    <p style="margin-bottom:10px">On a laptop? Scan with your phone's camera to join.</p>
+    <img id="qr" alt="QR code to join" width="220" height="220" style="background:#fff;padding:10px;border-radius:12px">
+  </div>
   <p style="margin-top:18px;font-size:14px"><a href="/">What is Santa in the Chat?</a></p>
 </main>
 <script>
 const code = (location.pathname.split("/").pop() || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
 document.getElementById("code").textContent = code;
 document.title = "Join Secret Santa " + code;
+if (!/iPhone|iPad|Android/i.test(navigator.userAgent)) {
+  document.getElementById("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=0&data=" + encodeURIComponent(location.href);
+  document.getElementById("qrbox").style.display = "block";
+}
 fetch("/api/health").then((r) => r.json()).then((h) => {
   const n = (h.number || "").replace(/[^+\d]/g, "");
   document.getElementById("join").href = "sms:" + n + "?&body=" + encodeURIComponent("JOIN " + code);
