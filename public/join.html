@@ -11,24 +11,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:28px 22px; text-align:center; color:#17142E; font:17px/1.5 "Schibsted Grotesk", system-ui, sans-serif;
-    background:radial-gradient(70% 60% at 0% 0%, #F6D9E4 0%, transparent 70%), radial-gradient(60% 60% at 100% 10%, #A9B6F3 0%, transparent 70%), linear-gradient(165deg, #EFD6EA 0%, #D6C6F2 55%, #B8BEF2 100%); }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:28px 22px; text-align:center; color:#fff; background:#C8173F; font:17px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
   main { max-width:420px; }
-  .av { width:64px; height:64px; margin:0 auto 18px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(180deg,#B0B3BC,#8B8E98); font-size:34px; }
   h1 { font-weight:900; font-size:clamp(36px, 9vw, 52px); line-height:.98; letter-spacing:-.04em; margin:0 0 16px; }
   .code { display:inline-block; font:600 20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#0A84FF; color:#fff; padding:8px 16px; border-radius:18px; border-bottom-right-radius:5px; }
-  a.cta { display:block; width:fit-content; margin:26px auto 14px; background:#C8173F; color:#fff; text-decoration:none; font-weight:700; font-size:21px; padding:17px 30px; border-radius:999px; box-shadow:0 6px 0 #8E0F2C, 0 18px 30px -12px rgba(142,15,44,.55); }
+  a.cta { display:block; width:fit-content; margin:26px auto 14px; background:#fff; color:#C8173F; font-weight:800; text-decoration:none; font-weight:700; font-size:21px; padding:17px 30px; border-radius:999px; box-shadow:0 5px 0 #8E0F2C; }
   a.cta:active { transform:translateY(4px); box-shadow:0 2px 0 #8E0F2C; }
-  p { color:#3E3858; max-width:32ch; margin:0 auto; }
-  #qr { background:#fff; padding:12px; border-radius:22px; box-shadow:0 30px 60px -30px rgba(40,20,90,.5); }
+  p { color:#FFE3EA; max-width:32ch; margin:0 auto; }
+  #qr { background:#fff; padding:12px; border-radius:22px; box-shadow:0 30px 50px -28px rgba(70,4,22,.7); }
   a { color:inherit; }
-  :focus-visible { outline:3px solid #0A84FF; outline-offset:3px; }
+  :focus-visible { outline:3px solid #fff; outline-offset:3px; }
 </style>
 <script src="https://app.merryshipmas.com/u.js" data-project="santa-in-the-chat-edda3e" defer></script>
 </head>
 <body>
 <main>
-  <div class="av" aria-hidden="true">🎅</div>
   <h1>You're invited to a Secret Santa</h1>
   <div class="code" id="code"></div>
   <a class="cta" id="join" href="#">Tap to join by text</a>
