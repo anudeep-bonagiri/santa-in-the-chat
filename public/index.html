@@ -93,6 +93,28 @@
   /* The one orchestrated moment: the hero thread plays in once */
   .play .b, .play .meta { opacity:0; animation:pop .42s cubic-bezier(.2,.9,.3,1.25) forwards; animation-delay:calc(var(--i) * 520ms + 300ms); }
   @keyframes pop { from { opacity:0; transform:translateY(8px) scale(.94); } to { opacity:1; transform:none; } }
+  /* With JS the hero plays like Messages: Santa types first, your texts spring up from the field.
+     .seq replaces .play; unplayed items wait out of the flow so the thread grows like a real one. */
+  .seq { transition:opacity .4s ease; }
+  .seq.clearing { opacity:0; }
+  .seq > .wait { display:none; }
+  .b.got, .meta.got { animation:pop .42s cubic-bezier(.2,.9,.3,1.25); }
+  .b.me.sent { transform-origin:100% 100%; animation:send .25s cubic-bezier(.25,1.3,.5,1); }
+  @keyframes send { from { opacity:.3; transform:translateY(44px) scale(.9); } }
+  /* Typing dots: grey bubble with the two-circle tail Messages uses */
+  .b.them.typing { display:flex; gap:4px; align-items:center; padding:13px; margin-bottom:8px; border-radius:18px; position:relative; overflow:visible; transform-origin:0 100%; animation:typeIn .22s cubic-bezier(.2,1.3,.4,1) both; }
+  .b.typing::before, .b.typing::after { content:""; position:absolute; border-radius:50%; background:var(--grey); }
+  .b.typing::before { width:12px; height:12px; left:-2px; bottom:-2px; }
+  .b.typing::after { width:6px; height:6px; left:-6px; bottom:-7px; }
+  .b.typing i { width:8px; height:8px; border-radius:50%; background:#8E8E93; opacity:.4; animation:dot 1.2s ease-in-out infinite; }
+  .b.typing i:nth-child(2) { animation-delay:.18s; }
+  .b.typing i:nth-child(3) { animation-delay:.36s; }
+  @keyframes typeIn { from { opacity:0; transform:scale(.5); } }
+  @keyframes dot { 30% { opacity:1; transform:scale(1.12); } 60% { opacity:.4; transform:none; } }
+  /* Delivered: only under the newest blue bubble */
+  .meta.dlv { font-weight:500; animation:dlvIn .25s ease .18s both; }
+  .meta.dlv.fail { color:#FF3B30; }
+  @keyframes dlvIn { from { opacity:0; } }
 
   /* Sections */
   section { padding-top:96px; padding-bottom:96px; }
@@ -102,6 +124,10 @@
   .steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:32px; }
   .steps li { display:flex; flex-direction:column; }
   .steps .b { align-self:flex-start; margin:0 0 14px; font-size:16px; }
+  @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+    .steps .b { transition:transform .15s ease, box-shadow .15s ease; }
+    .steps li:hover .b { transform:translateY(-2px); box-shadow:0 3px 6px -3px rgba(10,60,140,.5); }
+  }
   .steps p { margin:0; color:var(--muted); font-size:16px; }
   .steps b, .note b { color:var(--ink); }
   .note { margin:44px 0 0; max-width:62ch; color:var(--muted); }
@@ -167,6 +193,20 @@
     html { scroll-behavior:auto; }
     .intro.on { display:none; }
     .play .b, .play .meta { animation:none; opacity:1; }
+    .b.got, .meta.got, .b.me.sent, .b.them.typing, .b.typing i, .meta.dlv { animation:none; }
+  }
+  /* Santa is the mouse cursor (fine pointers only). Same art as the avatar; the gift marks things you can click.
+     Hotspot 16 19 is Santa's nose. Text fields keep the text cursor. */
+  @media (hover:hover) and (pointer:fine) {
+    :root {
+    --santa:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23979AA2' stroke='%23fff' stroke-width='1.5'/%3E%3Cellipse cx='20' cy='21.5' rx='9' ry='8.5' fill='%23F4C3A0'/%3E%3Cg fill='%23fff' stroke='%231A1720' stroke-opacity='.14' stroke-width='.6'%3E%3Cpath d='M9.6 20.5C9 31 14 38 20 38s11-7 10.4-17.5c-1.6 4.2-5 6.3-10.4 6.3S11.2 24.7 9.6 20.5z'/%3E%3Cpath d='M20 25.4c-2.4-1.8-5.8-1.5-7 1 2.6 1.6 5.4 1 7-.2 1.6 1.2 4.4 1.8 7 .2-1.2-2.5-4.6-2.8-7-1z'/%3E%3C/g%3E%3Ccircle cx='20' cy='23.6' r='1.8' fill='%23E9798D'/%3E%3Cg fill='%23EE8C9E' opacity='.8'%3E%3Ccircle cx='14' cy='23' r='2.1'/%3E%3Ccircle cx='26' cy='23' r='2.1'/%3E%3C/g%3E%3Cg fill='%231A1720'%3E%3Ccircle cx='16.3' cy='20.4' r='1.15'/%3E%3Ccircle cx='23.7' cy='20.4' r='1.15'/%3E%3C/g%3E%3Cpath fill='%23C8173F' d='M9.4 16C9.6 8.8 14.2 4 20.6 4c6.2 0 10.6 4 12.2 11.5L30 16z'/%3E%3Cg fill='%23fff'%3E%3Crect x='8' y='13.8' width='24' height='5' rx='2.5'/%3E%3Ccircle cx='31.4' cy='16.4' r='3.2'/%3E%3C/g%3E%3C/svg%3E") 16 19, auto;
+    --santa-go:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 50 50'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23979AA2' stroke='%23fff' stroke-width='1.5'/%3E%3Cellipse cx='20' cy='21.5' rx='9' ry='8.5' fill='%23F4C3A0'/%3E%3Cg fill='%23fff' stroke='%231A1720' stroke-opacity='.14' stroke-width='.6'%3E%3Cpath d='M9.6 20.5C9 31 14 38 20 38s11-7 10.4-17.5c-1.6 4.2-5 6.3-10.4 6.3S11.2 24.7 9.6 20.5z'/%3E%3Cpath d='M20 25.4c-2.4-1.8-5.8-1.5-7 1 2.6 1.6 5.4 1 7-.2 1.6 1.2 4.4 1.8 7 .2-1.2-2.5-4.6-2.8-7-1z'/%3E%3C/g%3E%3Ccircle cx='20' cy='23.6' r='1.8' fill='%23E9798D'/%3E%3Cg fill='%23EE8C9E' opacity='.8'%3E%3Ccircle cx='14' cy='23' r='2.1'/%3E%3Ccircle cx='26' cy='23' r='2.1'/%3E%3C/g%3E%3Cg fill='%231A1720'%3E%3Ccircle cx='16.3' cy='20.4' r='1.15'/%3E%3Ccircle cx='23.7' cy='20.4' r='1.15'/%3E%3C/g%3E%3Cpath fill='%23C8173F' d='M9.4 16C9.6 8.8 14.2 4 20.6 4c6.2 0 10.6 4 12.2 11.5L30 16z'/%3E%3Cg fill='%23fff'%3E%3Crect x='8' y='13.8' width='24' height='5' rx='2.5'/%3E%3Ccircle cx='31.4' cy='16.4' r='3.2'/%3E%3C/g%3E%3Cpath fill='%23C8173F' stroke='%231A1720' stroke-width='1.1' d='M40.5 34c-1.5-4.5-6.5-5-6.5-2.2 0 1.6 3 2.2 6.5 2.2zm0 0c1.5-4.5 6.5-5 6.5-2.2 0 1.6-3 2.2-6.5 2.2z'/%3E%3Cg fill='%23fff' stroke='%231A1720' stroke-width='1.3' stroke-linejoin='round'%3E%3Crect x='33.5' y='38' width='14' height='10.5' rx='1.5'/%3E%3Crect x='32' y='33.5' width='17' height='5' rx='1.5'/%3E%3C/g%3E%3Crect fill='%23C8173F' x='39' y='34.2' width='3' height='13.6'/%3E%3C/svg%3E") 16 19, pointer;
+    }
+    body { cursor:var(--santa); }
+    a, button, .btn, .send, .chips button, .b.ink, .intro.on { cursor:var(--santa-go); }
+    .b.ink.open { cursor:var(--santa); }
+    .btn:disabled { cursor:wait; }
+    input, textarea { cursor:text; }
   }
 </style>
 <script src="https://app.merryshipmas.com/u.js" data-project="santa-in-the-chat-edda3e" defer></script>
@@ -305,7 +345,7 @@
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.6 3.4 6.1-.2 1.5-.9 2.8-1.9 3.7 2 .1 3.9-.6 5.3-1.7 1 .3 2.1.4 3.2.4 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>
         Text START
       </a>
-      <p class="num"><span id="numLine">Opens Messages with START ready to send.</span> No iPhone? <a href="#try">Try it in your browser</a>.</p>
+      <p class="num"><span id="numLine">Opens Messages with START ready to send.</span> <span>The first reply can take up to a minute while iMessage connects. After that, Santa answers in about a second.</span> No iPhone? <a href="#try">Try it in your browser</a>.</p>
     </div>
     <div class="iphone" aria-label="Example conversation with Santa in the Chat">
       <div class="screen">
@@ -389,6 +429,7 @@ function inkify(b) {
     }
   }
   function step() {
+    if (!c.isConnected) return; // bubble was reset or its phone rebuilt
     const open = b.classList.contains("open");
     for (const p of parts) {
       if (open) { p.vx = p.vx * 1.1 + (Math.random() - .5) * .4; p.vy = p.vy * 1.1 - .06; }
@@ -403,8 +444,12 @@ function inkify(b) {
   else { b._dust = () => {}; requestAnimationFrame(step); }
 }
 document.querySelectorAll(".b.ink").forEach(inkify);
-const scrollHero = () => setTimeout(() => { const t = document.getElementById("heroThread"); t.scrollTo({ top: t.scrollHeight, behavior: STILL ? "auto" : "smooth" }); }, STILL ? 0 : 3600);
-if (window.sitcIntro) window.sitcIntro.then(scrollHero); else scrollHero();
+// Put the dust back on a revealed bubble (hero replay)
+function hideInk(b) {
+  b.querySelector(".dust")?.remove(); b.classList.remove("open");
+  b.setAttribute("role", "button"); b.setAttribute("aria-label", "Hidden message. Tap to reveal.");
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Light snowfall, hero band only: 40 flakes, drawn once and left still for reduced motion
 (function snow() {
   const hero = document.querySelector(".hero"), c = document.createElement("canvas");
@@ -469,28 +514,57 @@ function refreshChips() {
     for (const t of chipsFor(p.id)) { const b = el("button", null, t); b.type = "button"; b.onclick = () => send(p.id, t); c.append(b); }
   }
 }
+// Messages pieces shared by the hero and the tester
+function typingBubble() {
+  const t = el("div", "b them typing"); t.setAttribute("aria-hidden", "true");
+  t.append(el("i"), el("i"), el("i")); return t;
+}
+function delivered(th, b) {
+  th.querySelector(".dlv")?.remove();
+  const d = el("div", "meta r dlv", "Delivered"); b.after(d); return d;
+}
+// Santa's typing dots in a tester phone while /api/brain works. Returns stop(); the dots
+// show a beat after the send and stay at least 500 ms so a fast reply doesn't flicker them.
+function typing(id) {
+  const th = document.querySelector("#p-" + id + " .thread");
+  let t = th.querySelector(".typing");
+  if (!t) { t = typingBubble(); if (!STILL) t.style.animationDelay = ".25s"; th.append(t); th.scrollTop = th.scrollHeight; }
+  t._n = (t._n || 0) + 1;
+  const since = performance.now(); let done = false;
+  return async () => {
+    if (done) return; done = true;
+    if (!STILL) await wait(750 - (performance.now() - since));
+    if (--t._n <= 0) t.remove();
+  };
+}
 function bubble(id, text, mine, effect) {
   const th = document.querySelector("#p-" + id + " .thread");
   th.querySelector(".hint")?.remove();
-  const b = el("div", "b " + (mine ? "me" : "them") + (effect === "invisible" ? " ink" : ""), text);
-  th.append(b);
+  const dots = th.querySelector(".typing"), add = (n) => th.insertBefore(n, dots); // typing dots stay last
+  const b = el("div", "b " + (mine ? "me sent" : "them got") + (effect === "invisible" ? " ink" : ""), text);
+  add(b);
   if (effect === "invisible") {
     b.tabIndex = 0; b.setAttribute("role", "button"); b.setAttribute("aria-label", "Hidden message. Tap to reveal.");
     b.onclick = () => reveal(b);
     inkify(b);
     b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); reveal(b); } };
-    th.append(el("div", "meta", "Sent with Invisible Ink. Tap to reveal."));
+    add(el("div", "meta got", "Sent with Invisible Ink. Tap to reveal."));
   } else if (effect && effect !== "invisible") {
-    th.append(el("div", "meta" + (mine ? " r" : ""), "Sent with " + effect[0].toUpperCase() + effect.slice(1)));
+    add(el("div", "meta got" + (mine ? " r" : ""), "Sent with " + effect[0].toUpperCase() + effect.slice(1)));
   }
+  if (mine) b._dlv = delivered(th, b);
   th.scrollTop = th.scrollHeight;
+  return b;
 }
 async function send(id, text) {
-  bubble(id, text, true);
+  const mine = bubble(id, text, true);
   document.getElementById("status").textContent = "";
+  const stop = typing(id);
+  let r;
   try {
-    const r = await fetch("/api/brain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, as: id, text }) });
+    r = await fetch("/api/brain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, as: id, text }) });
     const j = await r.json();
+    await stop();
     if (!j.ok) throw new Error(j.error || "error");
     for (const rep of j.replies) {
       const target = PEOPLE.find((p) => p.id === rep.to) ? rep.to : id;
@@ -500,9 +574,12 @@ async function send(id, text) {
     document.getElementById("status").textContent = "Santa replied in " + j.ms + " ms";
     loadLive();
     return j;
-  } catch (e) { bubble(id, "Santa didn't answer (" + e.message + "). Send it again.", false); }
+  } catch (e) {
+    await stop();
+    if (!r || !r.ok) { mine._dlv.textContent = "Not Delivered"; mine._dlv.classList.add("fail"); }
+    bubble(id, "Santa didn't answer (" + e.message + "). Send it again.", false);
+  }
 }
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 document.getElementById("autoplay").onclick = async (ev) => {
   const btn = ev.currentTarget; btn.disabled = true;
   try {
@@ -545,6 +622,53 @@ async function loadNumber() {
     }
   } catch { }
 }
+// Hero thread: Santa types before each grey bubble and your texts spring up from the field.
+// 8 s after it lands it clears and plays once more, unless the ink was tapped or you're on the phone.
+(function hero() {
+  const th = document.getElementById("heroThread"), phone = th.closest(".iphone"), ink = th.querySelector(".b.ink");
+  const items = [...th.children], toEnd = () => th.scrollTo({ top: th.scrollHeight, behavior: STILL ? "auto" : "smooth" });
+  if (STILL) { delivered(th, [...th.querySelectorAll(".b.me")].pop()); setTimeout(toEnd, 0); return; }
+  th.classList.replace("play", "seq"); items.forEach((n) => n.classList.add("wait"));
+  const show = (n, how) => { n.classList.remove("wait"); n.classList.add(how); toEnd(); };
+  let plays = 0, timer = 0, pending = false, over = false, seen = true;
+  async function play() {
+    plays++;
+    for (const [k, n] of items.entries()) {
+      if (n.matches(".meta")) { await wait(150); show(n, "got"); }
+      else if (n.matches(".me")) { if (k) await wait(700); show(n, "sent"); delivered(th, n); }
+      else {
+        await wait(400);
+        const dots = typingBubble(); th.insertBefore(dots, n); toEnd();
+        await wait(600); dots.remove(); show(n, "got");
+        if (n === ink) { hideInk(ink); inkify(ink); }
+      }
+    }
+    arm();
+  }
+  const blocked = () => over || phone.contains(document.activeElement) || !seen || document.hidden;
+  function arm() {
+    pending = false; clearTimeout(timer);
+    if (plays > 1 || ink.classList.contains("open")) return;
+    timer = setTimeout(() => {
+      if (ink.classList.contains("open")) return;
+      if (blocked()) { pending = true; return; }
+      replay();
+    }, 8000);
+  }
+  async function replay() {
+    th.classList.add("clearing"); await wait(450);
+    th.querySelector(".dlv")?.remove();
+    items.forEach((n) => { n.classList.remove("got", "sent"); n.classList.add("wait"); });
+    th.scrollTop = 0; th.classList.remove("clearing"); await wait(400); play();
+  }
+  const retry = () => { if (pending && !blocked()) arm(); };
+  phone.addEventListener("pointerenter", () => { over = true; });
+  phone.addEventListener("pointerleave", () => { over = false; retry(); });
+  phone.addEventListener("focusout", () => setTimeout(retry));
+  document.addEventListener("visibilitychange", retry);
+  new IntersectionObserver(([e]) => { seen = e.intersectionRatio > .4; retry(); }, { threshold: [0, .4, .8] }).observe(phone);
+  (window.sitcIntro || Promise.resolve()).then(() => wait(300)).then(play);
+})();
 build(); loadNumber(); loadLive();
 </script>
 </body>
