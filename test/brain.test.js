@@ -156,3 +156,95 @@ test("unknown text and setup guards", async () => {
   out = await send(st, "+1X", "cancel");
   assert.match(textOf(out), /cancelled/);
 });
+
+test("FEEDBACK: note, bare then note, cancel, group refusal, phone redaction", async () => {
+  const st = memoryStore();
+  let out = await send(st, "+1A", "FEEDBACK the draw felt slow");
+  assert.equal(out.length, 1);
+  assert.equal(out[0].text, "Thanks! Your note went straight to the team.");
+  let fb = await st.listFeedback(50);
+  assert.equal(fb.length, 1);
+  assert.equal(fb[0].text, "the draw felt slow");
+  assert.match(fb[0].handle, /^[0-9a-f]{16}$/);
+
+  // Bare FEEDBACK asks, then the next message is the note.
+  out = await send(st, "+1A", "feedback");
+  assert.equal(out[0].text, "What should Santa do better? Reply with your note.");
+  out = await send(st, "+1A", "Let me pick the swap date later");
+  assert.equal(out[0].text, "Thanks! Your note went straight to the team.");
+  fb = await st.listFeedback(50);
+  assert.equal(fb.length, 2);
+  assert.equal(fb[0].text, "Let me pick the swap date later");
+  out = await send(st, "+1A", "asdf");
+  assert.match(textOf(out), /NEW to start/);
+
+  // CANCEL leaves the step and saves nothing.
+  await send(st, "+1A", "FEEDBACK");
+  out = await send(st, "+1A", "cancel");
+  assert.equal(out[0].text, "Okay, no note sent. Text FEEDBACK anytime.");
+  out = await send(st, "+1A", "never mind");
+  assert.doesNotMatch(textOf(out), /team/);
+  assert.equal((await st.listFeedback(50)).length, 2);
+
+  // Group chats get pointed to a private text.
+  out = await send(st, "+1B", "feedback this is great", { isGroup: true, chatId: "group-9" });
+  assert.equal(out[0].text, "Thanks! Text me FEEDBACK in a private chat, not the group, and I'll pass your note to the team.");
+  assert.equal((await st.listFeedback(50)).length, 2);
+
+  // Mid-setup, a note saves and the setup carries on.
+  await send(st, "+1D", "new");
+  out = await send(st, "+1D", "FEEDBACK naming is hard");
+  assert.match(out[0].text, /went straight to the team\.\n\(You're partway through a setup/);
+  out = await send(st, "+1D", "Office Elves");
+  assert.match(textOf(out), /budget/i);
+
+  // Phone numbers and emails inside a note are redacted before saving; raw handles never stored.
+  await send(st, "+1C", "FEEDBACK call me at (210) 555-0134 or me@x.com");
+  fb = await st.listFeedback(1);
+  assert.match(fb[0].text, /^call me at \(?\[phone\] or \[email\]$/);
+  assert.doesNotMatch(JSON.stringify(await st.listFeedback(50)), /\+1[A-D]|210|0134|me@x/);
+  await send(st, "+1C", "FEEDBACK JOIN star-6182 failed from https://santa.example/j/STAR-6182");
+  assert.equal((await st.listFeedback(1))[0].text, "JOIN [code] failed from https://santa.example/j/[code]");
+});
+
+test("feedback ask: once after DRAW, after BOUGHT only if never asked, at most twice per person", async () => {
+  const st = memoryStore();
+  const NUDGE = "How did that go? Text FEEDBACK and a note anytime.";
+  const nudges = (out) => out.filter((o) => o.text.includes(NUDGE));
+  const newExchange = async (org, name) => {
+    await send(st, org, "new"); await send(st, org, "Fam"); await send(st, org, "20");
+    let out = await send(st, org, "dec 24");
+    if (/your name/.test(textOf(out))) out = await send(st, org, name);
+    return textOf(out).match(/JOIN ([A-Z]+-\d{4})/)[1];
+  };
+  const join = async (h, code, name) => {
+    const out = await send(st, h, "join " + code);
+    if (/What name/.test(textOf(out))) await send(st, h, name);
+  };
+
+  const c1 = await newExchange("+1A", "Anu");
+  await join("+1B", c1, "Bo"); await join("+1C", c1, "Cy"); await join("+1D", c1, "Di");
+  let out = await send(st, "+1A", "draw");
+  assert.equal(nudges(out).length, 1);
+  assert.equal(nudges(out)[0].to, "+1A");
+  assert.match(nudges(out)[0].text, /Names drawn for 4 people![^\n]*\nHow did that go\?/);
+
+  out = await send(st, "+1A", "bought");
+  assert.equal(nudges(out).length, 0, "organizer was already asked at the draw");
+  out = await send(st, "+1B", "bought");
+  assert.equal(out[0].text, `Nice 🎁 Marked as bought. 2 of 4 gifts are ready.\n${NUDGE}`);
+  out = await send(st, "+1B", "bought");
+  assert.equal(nudges(out).length, 0, "never asked twice for BOUGHT");
+
+  // Bo organizes his own exchange: asked after that draw (second and last time).
+  const c2 = await newExchange("+1B", "Bo");
+  await join("+1C", c2, "Cy"); await join("+1D", c2, "Di");
+  out = await send(st, "+1B", "draw");
+  assert.equal(nudges(out).length, 1);
+  const c3 = await newExchange("+1B", "Bo");
+  await join("+1C", c3, "Cy"); await join("+1D", c3, "Di");
+  out = await send(st, "+1B", "draw");
+  assert.match(textOf(out), /Names drawn/);
+  assert.equal(nudges(out).length, 0, "at most twice per person");
+  assert.deepEqual((await st.getUser("+1B")).asked, ["bought", "draw"]);
+});

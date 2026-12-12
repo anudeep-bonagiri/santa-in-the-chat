@@ -39,13 +39,17 @@ export async function POST(request) {
   const results = await deliver(actions, inbound);
 
   // Redacted mirror for judges: phone numbers, emails and member names removed.
+  // Feedback notes are for the team only, so the public mirror shows a placeholder instead.
   const user = await store.getUser(inbound.from);
   const ex = user && user.current ? await store.getExchange(user.current) : null;
   const names = ex ? ex.members.map((m) => m.name) : [];
+  // The exchange name, including one just typed during NEW setup, shows as [group].
+  const groups = [ex && ex.name, user && user.draft && user.draft.name];
   const kind = inbound.isGroup ? "group" : "direct";
-  await store.addTurn({ source: "linq", dir: "in", kind, text: redact(inbound.text, names) });
+  const inText = actions.some((a) => a.feedback) ? "FEEDBACK [note]" : redact(inbound.text, names, { groups });
+  await store.addTurn({ source: "linq", dir: "in", kind, text: inText });
   for (const a of actions.filter((x) => x.to === inbound.from || (!x.to && x.chatId === inbound.chatId))) {
-    await store.addTurn({ source: "linq", dir: "out", kind, text: redact(a.text, names) });
+    await store.addTurn({ source: "linq", dir: "out", kind, text: redact(a.text, names, { groups, quoted: true }) });
   }
   await telemetry;
   return json({ ok: true, sent: results.length, failed: results.filter((r) => !r.ok).length, ms: Date.now() - t0 });

@@ -20,7 +20,8 @@ export async function POST(request) {
   const label = (h) => (h && h.startsWith(`web:${session}:`) ? h.split(":")[2] : h ? "other" : "group");
   const replies = actions.map((a) => ({ to: a.to ? label(a.to) : "group", text: a.text, effect: a.effect ? a.effect.name : null }));
 
-  await store.addTurn({ source: "web", dir: "in", kind: "web", text: redact(text) });
-  for (const r of replies.filter((r) => r.to === persona)) await store.addTurn({ source: "web", dir: "out", kind: "web", text: redact(r.text) });
+  // Feedback notes save through nsStore with a "web:" handle; the public mirror only shows a placeholder.
+  await store.addTurn({ source: "web", dir: "in", kind: "web", text: actions.some((a) => a.feedback) ? "FEEDBACK [note]" : redact(text) });
+  for (const r of replies.filter((r) => r.to === persona)) await store.addTurn({ source: "web", dir: "out", kind: "web", text: redact(r.text, [], { quoted: true }) });
   return json({ ok: true, as: persona, ms: Date.now() - t0, replies });
 }

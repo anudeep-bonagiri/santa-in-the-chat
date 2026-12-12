@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { verifyWebhook } from "../lib/linq.js";
-import { redact } from "../lib/privacy.js";
+import { redact, hashHandle } from "../lib/privacy.js";
 import { memoryStore, nsStore } from "../lib/store.js";
 import { handle } from "../lib/brain.js";
 
@@ -10,6 +10,28 @@ const secret = "whsec_" + Buffer.from("test-secret-bytes-1234567890abcd").toStri
 function sign(id, ts, body) {
   const key = Buffer.from(secret.slice(6), "base64");
   return "v1," + crypto.createHmac("sha256", key).update(`${id}.${ts}.${body}`).digest("base64");
+}
+
+// Posts a signed Linq message.received event to api/webhook.js. Linq sends are stubbed, nothing leaves the test.
+let eventN = 0;
+async function viaWebhook(text, from = "+12105550134") {
+  const { POST } = await import("../api/webhook.js");
+  const realFetch = globalThis.fetch, prevSecret = process.env.LINQ_WEBHOOK_SECRET;
+  globalThis.fetch = async () => new Response("{}", { status: 200 });
+  process.env.LINQ_WEBHOOK_SECRET = secret;
+  try {
+    const id = `evt_t_${++eventN}`;
+    const body = JSON.stringify({ event_type: "message.received", event_id: id, data: {
+      direction: "inbound", sender_handle: { handle: from, is_me: false }, chat: { id: "chat-" + from, is_group: false },
+      parts: [{ type: "text", value: text }],
+    } });
+    const ts = Math.floor(Date.now() / 1000);
+    return await POST(new Request("https://x/api/webhook", { method: "POST", body,
+      headers: { "webhook-id": id, "webhook-timestamp": String(ts), "webhook-signature": sign(id, ts, body) } }));
+  } finally {
+    globalThis.fetch = realFetch;
+    if (prevSecret === undefined) delete process.env.LINQ_WEBHOOK_SECRET; else process.env.LINQ_WEBHOOK_SECRET = prevSecret;
+  }
 }
 
 test("webhook signature: valid, tampered, stale", () => {
@@ -59,4 +81,125 @@ test("web namespace cannot reach a real exchange, and STOP mutes a member", asyn
   assert.ok(j.find((o) => o.to === "+1A"));
   const d = await go(inner, "+1A", "draw");
   assert.equal(d.filter((o) => o.to === "+1B").length, 0);
+});
+
+test("hashHandle: HMAC with MS_INGEST_KEY, else SHA-256, 16 hex, web prefix kept", () => {
+  const prev = process.env.MS_INGEST_KEY;
+  try {
+    delete process.env.MS_INGEST_KEY;
+    const plain = hashHandle("+12105550134");
+    assert.equal(plain, crypto.createHash("sha256").update("+12105550134").digest("hex").slice(0, 16));
+    process.env.MS_INGEST_KEY = "k1";
+    const keyed = hashHandle("+12105550134");
+    assert.equal(keyed, crypto.createHmac("sha256", "k1").update("+12105550134").digest("hex").slice(0, 16));
+    assert.notEqual(plain, keyed);
+    assert.match(hashHandle("web:s1:you"), /^web:[0-9a-f]{16}$/);
+  } finally {
+    if (prev === undefined) delete process.env.MS_INGEST_KEY; else process.env.MS_INGEST_KEY = prev;
+  }
+});
+
+test("feedback from Linq and the web tester saves privately; /api/feedback is gated and hides handles", async () => {
+  delete process.env.DATABASE_URL;
+  const { getStore } = await import("../lib/runtime.js");
+  const { POST: brainPOST } = await import("../api/brain.js");
+  const { GET } = await import("../api/feedback.js");
+  const store = await getStore();
+
+  // A real text through the webhook.
+  const r = await viaWebhook("FEEDBACK the reveal was fun, text me at 512-555-0188");
+  assert.equal(r.status, 200);
+
+  // The web tester goes through nsStore and saves with a "web:" handle.
+  const w = await brainPOST(new Request("https://x/api/brain", { method: "POST", body: JSON.stringify({ session: "fb1", as: "you", text: "FEEDBACK more snow please" }) }));
+  assert.equal((await w.json()).replies[0].text, "Thanks! Your note went straight to the team.");
+  const rows = await store.listFeedback(50);
+  assert.ok(rows.find((x) => /^web:[0-9a-f]{16}$/.test(x.handle) && x.text === "more snow please"));
+  assert.ok(rows.find((x) => /^[0-9a-f]{16}$/.test(x.handle) && /\[phone\]$/.test(x.text)));
+
+  // The public mirrors show a placeholder, never the note.
+  const mirror = JSON.stringify([...(await store.recentTurns(10, "linq")), ...(await store.recentTurns(10, "web"))]);
+  assert.match(mirror, /FEEDBACK \[note\]/);
+  assert.doesNotMatch(mirror, /reveal was fun|more snow/);
+
+  const prevKey = process.env.FEEDBACK_KEY;
+  try {
+    delete process.env.FEEDBACK_KEY;
+    assert.equal((await GET(new Request("https://x/api/feedback?key="))).status, 401);
+    process.env.FEEDBACK_KEY = "team-secret";
+    assert.equal((await GET(new Request("https://x/api/feedback"))).status, 401);
+    assert.equal((await GET(new Request("https://x/api/feedback?key=wrong"))).status, 401);
+    const ok = await GET(new Request("https://x/api/feedback?key=team-secret"));
+    assert.equal(ok.status, 200);
+    const data = await ok.json();
+    assert.equal(data.ok, true);
+    assert.equal(data.count, 2);
+    assert.deepEqual(data.items.map((i) => i.source), ["web", "linq"]);
+    assert.deepEqual(Object.keys(data.items[0]).sort(), ["at", "code", "source", "text"]);
+    assert.match(data.items[1].text, /^the reveal was fun, text me at \[phone\]$/);
+    assert.doesNotMatch(JSON.stringify(data), /2105550134|512-555|handle/);
+  } finally {
+    if (prevKey === undefined) delete process.env.FEEDBACK_KEY; else process.env.FEEDBACK_KEY = prevKey;
+  }
+});
+
+test("redaction hides join codes, join links and exchange names, keeps Santa's own number", () => {
+  const prev = process.env.LINQ_NUMBER;
+  process.env.LINQ_NUMBER = "+14152947150";
+  try {
+    const invite = 'Join our Secret Santa "Bonagiri Family" ($30 gifts). Text JOIN STAR-6182 to +14152947150 or tap https://santa-in-the-chat.vercel.app/j/STAR-6182.';
+    assert.equal(redact(invite, [], { quoted: true }),
+      'Join our Secret Santa "[group]" ($30 gifts). Text JOIN [code] to +14152947150 or tap https://santa-in-the-chat.vercel.app/j/[code].');
+    // Codes match the generator's words in any case and the spacing people type; other words stay.
+    assert.equal(redact("join elf 4821, or holly-0042, or PINE9999"), "join [code], or [code], or [code]");
+    assert.equal(redact("Order 4821 and BIG-1234 and STAR-61829"), "Order 4821 and BIG-1234 and STAR-61829");
+    // Any /j/ path is hidden, the rest of the URL is kept.
+    assert.equal(redact("tap https://x.app/j/whatever?ref=1 now"), "tap https://x.app/j/[code] now");
+    // Quoted exchange names in Santa's replies, and known exchange names anywhere.
+    assert.equal(redact('🎄 "Office Elves" is ready ($30, Thu Dec 24).', [], { quoted: true }), '🎄 "[group]" is ready ($30, Thu Dec 24).');
+    assert.equal(redact("🤫 Bonagiri Family: you're Secret Santa for Raj.", ["Raj"], { groups: ["Bonagiri Family"] }),
+      "🤫 [group]: you're Secret Santa for [name].");
+    assert.equal(redact("bonagiri family", [], { groups: ["Bonagiri Family"] }), "[group]");
+    // Inbound text keeps its quotes unless asked.
+    assert.equal(redact('the "draw" button'), 'the "draw" button');
+  } finally {
+    if (prev === undefined) delete process.env.LINQ_NUMBER; else process.env.LINQ_NUMBER = prev;
+  }
+});
+
+test("live mirror: a NEW setup over Linq never shows the code, the join link or the exchange name", async () => {
+  delete process.env.DATABASE_URL;
+  const { GET } = await import("../api/turns.js");
+  const prevSite = process.env.SITE_URL;
+  process.env.SITE_URL = "https://santa-in-the-chat.vercel.app";
+  try {
+    const me = "+13105550111";
+    for (const t of ["new", "Lopez Cousins", "30", "dec 24", "Marisol"]) assert.equal((await viaWebhook(t, me)).status, 200);
+    const { getStore } = await import("../lib/runtime.js");
+    const store = await getStore();
+    const code = (await store.getUser(me)).current;
+    assert.match(code, /^[A-Z]+-\d{4}$/);
+    const raw = JSON.stringify(await store.recentTurns(20, "linq"));
+    const shown = JSON.stringify((await (await GET()).json()).turns);
+    for (const out of [raw, shown]) {
+      assert.doesNotMatch(out, new RegExp(code));
+      assert.doesNotMatch(out, /Lopez|Marisol|\/j\/[A-Z]/);
+    }
+    assert.match(raw, /\/j\/\[code\]/);
+    assert.match(raw, /\[group\]\\" is ready/);
+  } finally {
+    if (prevSite === undefined) delete process.env.SITE_URL; else process.env.SITE_URL = prevSite;
+  }
+});
+
+test("api/turns re-redacts rows stored before the code rule existed", async () => {
+  delete process.env.DATABASE_URL;
+  const { getStore } = await import("../lib/runtime.js");
+  const { GET } = await import("../api/turns.js");
+  const store = await getStore();
+  await store.addTurn({ source: "linq", dir: "in", kind: "direct", text: "JOIN STAR-6182" });
+  await store.addTurn({ source: "linq", dir: "out", kind: "direct", text: 'Found "Office Elves" 🎄 What name should your Secret Santa see? Or tap https://santa-in-the-chat.vercel.app/j/STAR-6182' });
+  const turns = (await (await GET()).json()).turns.slice(-2);
+  assert.equal(turns[0].text, "JOIN [code]");
+  assert.equal(turns[1].text, 'Found "[group]" 🎄 What name should your Secret Santa see? Or tap https://santa-in-the-chat.vercel.app/j/[code]');
 });
