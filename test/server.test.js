@@ -28,6 +28,20 @@ test("redaction removes phones, emails and names", () => {
   assert.doesNotMatch(t, /Priya|415|@x\.com/);
 });
 
+test("redaction keeps Santa's own public number and hides others", () => {
+  const prev = process.env.LINQ_NUMBER;
+  process.env.LINQ_NUMBER = "+14152947150";
+  try {
+    const t = redact("Text JOIN STAR-6182 to +14152947150 or (415) 294-7150. Bo is at +1 (210) 555-0134");
+    assert.match(t, /to \+14152947150 or/);
+    assert.match(t, /\(415\) 294-7150/);
+    assert.match(t, /Bo is at \[phone\]$/);
+    assert.doesNotMatch(t, /210|0134/);
+  } finally {
+    if (prev === undefined) delete process.env.LINQ_NUMBER; else process.env.LINQ_NUMBER = prev;
+  }
+});
+
 test("web namespace cannot reach a real exchange, and STOP mutes a member", async () => {
   const inner = memoryStore();
   const ctx = { now: new Date("2026-12-12T22:00:00Z"), rand: () => 0.42 };
