@@ -1,0 +1,8 @@
+{
+  "name": "santa-in-the-chat",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dependencies": { "@neondatabase/serverless": "^1.0.0" }
+}

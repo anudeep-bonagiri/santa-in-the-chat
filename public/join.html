@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a Secret Santa</title>
+<meta property="og:title" content="You're invited to a Secret Santa">
+<meta property="og:description" content="Tap to join by text. No app, no signup.">
+<style>
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#fbf6ee; color:#1d2a22; font:17px/1.5 Inter, system-ui, sans-serif; text-align:center; padding:24px; box-sizing:border-box; }
+  h1 { font-family:Georgia, serif; font-size:34px; margin:0 0 6px; }
+  .code { font-weight:700; letter-spacing:.06em; color:#1f4d3a; font-size:22px; }
+  a.cta { display:inline-block; margin:22px 0 10px; background:#b3261e; color:#fff; text-decoration:none; font-weight:600; font-size:20px; padding:16px 28px; border-radius:999px; box-shadow:0 6px 0 #7f1a14; }
+  p { color:#5d6b62; max-width:30ch; margin:0 auto; }
+</style>
+<script src="https://app.merryshipmas.com/u.js" data-project="santa-in-the-chat-edda3e" defer></script>
+</head>
+<body>
+<main>
+  <h1>You're invited to a Secret Santa</h1>
+  <div class="code" id="code"></div>
+  <a class="cta" id="join" href="#">Tap to join by text</a>
+  <p id="hint">This opens Messages with your join code ready. Hit send, then tell Santa your name.</p>
+  <p style="margin-top:18px;font-size:14px"><a href="/">What is Santa in the Chat?</a></p>
+</main>
+<script>
+const code = (location.pathname.split("/").pop() || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+document.getElementById("code").textContent = code;
+document.title = "Join Secret Santa " + code;
+fetch("/api/health").then((r) => r.json()).then((h) => {
+  const n = (h.number || "").replace(/[^+\d]/g, "");
+  document.getElementById("join").href = "sms:" + n + "?&body=" + encodeURIComponent("JOIN " + code);
+  if (n) document.getElementById("hint").textContent = "This opens Messages with JOIN " + code + " to " + n + ". Hit send, then tell Santa your name.";
+});
+</script>
+</body>
+</html>
