@@ -20,6 +20,7 @@
   p { color:#FFE3EA; max-width:32ch; margin:0 auto; }
   #qr { background:#fff; padding:12px; border-radius:22px; box-shadow:0 30px 50px -28px rgba(70,4,22,.7); }
   a { color:inherit; }
+  @media (max-width: 720px) { #qrbox { display:none !important; } }
   :focus-visible { outline:3px solid #fff; outline-offset:3px; }
 </style>
 <script src="https://app.merryshipmas.com/u.js" data-project="santa-in-the-chat-edda3e" defer></script>
@@ -47,7 +48,8 @@ if (!/iPhone|iPad|Android/i.test(navigator.userAgent)) {
 fetch("/api/health").then((r) => r.json()).then((h) => {
   const n = (h.number || "").replace(/[^+\d]/g, "");
   document.getElementById("join").href = "sms:" + n + "?&body=" + encodeURIComponent("JOIN " + code);
-  if (n) document.getElementById("hint").textContent = "This opens Messages with JOIN " + code + " to " + n + ". Hit send, then tell Santa your name.";
+  const pretty = n.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3");
+  if (n) document.getElementById("hint").textContent = "This opens Messages with JOIN " + code + " to " + pretty + ". Hit send, then tell Santa your name.";
 });
 </script>
 </body>

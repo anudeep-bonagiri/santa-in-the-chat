@@ -36,7 +36,7 @@
   .nav nav a { text-decoration:none; color:var(--on-berry); }
   .nav nav a:hover { color:#fff; }
   .hero-grid { display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, .9fr); gap:48px; align-items:center; padding-top:24px; padding-bottom:88px; }
-  h1 { font-weight:900; font-size:clamp(48px, 7.4vw, 92px); line-height:.93; letter-spacing:-.045em; margin:0 0 22px; }
+  h1 { font-weight:900; font-size:clamp(44px, 6.4vw, 84px); line-height:.93; letter-spacing:-.045em; margin:0 0 22px; }
   .lede { font-size:clamp(18px, 1.9vw, 21px); color:var(--on-berry); max-width:37ch; margin:0 0 32px; text-wrap:pretty; }
   .cta { display:inline-flex; align-items:center; gap:12px; background:#fff; color:var(--berry); text-decoration:none; font-weight:800; font-size:21px; padding:17px 30px 17px 24px; border-radius:999px; box-shadow:0 5px 0 var(--berry-dark); transition:transform .08s, box-shadow .08s; }
   .cta:active { transform:translateY(4px); box-shadow:0 1px 0 var(--berry-dark); }
@@ -103,13 +103,14 @@
   .tphone .screen { height:520px; border-radius:36px; }
   .tphone .contact { padding-top:16px; }
   .tphone .contact .av { width:38px; height:38px; font-size:15px; }
-  .chips { display:flex; gap:6px; padding:8px 10px 0; overflow-x:auto; scrollbar-width:none; }
+  .chips { display:flex; gap:6px; padding:8px 28px 0 10px; overflow-x:auto; scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg, #000 82%, transparent); mask-image:linear-gradient(90deg, #000 82%, transparent); }
   .chips::-webkit-scrollbar { display:none; }
   .chips button { flex:none; border:1px solid #D1D1D6; background:#fff; color:var(--blue); border-radius:999px; padding:5px 11px; font:500 13px var(--sf); cursor:pointer; }
   .tform { display:flex; gap:8px; align-items:center; padding:8px 10px 16px; }
   .tform input { flex:1; min-width:0; border:1px solid #D1D1D6; border-radius:999px; padding:7px 14px; font:15px var(--sf); color:#000; background:#fff; }
   .tform input::placeholder { color:#8E8E93; }
   .swipe { display:none; }
+  .hint { margin:auto 8px 6px; text-align:center; color:#8E8E93; font:13px/1.4 var(--sf); }
 
   .live { max-width:560px; background:var(--tint); border-radius:28px; padding:18px; display:flex; flex-direction:column; }
   .live .who { font:11px var(--sf); color:#8E8E93; margin:8px 6px 2px; }
@@ -156,11 +157,11 @@
 <header class="hero">
   <div class="nav wrap">
     <a class="brand" href="/">Santa in the Chat</a>
-    <nav aria-label="Sections"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#live">Live line</a></nav>
+    <nav aria-label="Sections"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#live">Live texts</a></nav>
   </div>
   <div class="hero-grid wrap">
     <div>
-      <h1>Secret Santa, run by text.</h1>
+      <h1>Secret Santa,<br> run by text.</h1>
       <p class="lede">Santa draws the names, keeps them secret, passes along wishlists, and lets you ask your giftee anything without giving yourself away. It all happens in iMessage. No app, no signup.</p>
       <a class="cta" id="startBtn" href="sms:?&body=START">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.6 3.4 6.1-.2 1.5-.9 2.8-1.9 3.7 2 .1 3.9-.6 5.3-1.7 1 .3 2.1.4 3.2.4 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>
@@ -204,7 +205,7 @@
 <section class="try" id="try">
   <div class="wrap">
     <h2>No iPhone? Try it here</h2>
-    <p class="sub">Three people, one Secret Santa. This runs the same brain as the real line in a separate sandbox, and nothing gets texted.</p>
+    <p class="sub">Three people, one Secret Santa. This runs the same code as the iMessage number in a separate sandbox, and nothing gets texted.</p>
     <div class="bar">
       <button class="btn" id="autoplay">Play a full exchange</button>
       <button class="btn ghost" id="reset">Start over</button>
@@ -216,14 +217,13 @@
 </section>
 
 <section class="wrap" id="live">
-  <h2>Live on the real line</h2>
+  <h2>Live from the iMessage number</h2>
   <p class="sub">The last five texts on the iMessage number, with phone numbers, emails and names removed.</p>
   <div class="live" id="liveBox"><div class="muted">Loading the latest texts</div></div>
 </section>
 
 <footer class="wrap">
   <p>Built for Merry Shipmas 2026, Linq challenge "One Text Away". Your number stays on our server. We never show it, sell it, or text you unless you text first. Text STOP to quit.</p>
-  <div class="links"><a href="/api/turns">/api/turns</a><a href="/api/health">/api/health</a><span>POST /api/brain</span></div>
 </footer>
 
 <script>
@@ -265,6 +265,7 @@ function inkify(b) {
   else { b._dust = () => {}; requestAnimationFrame(step); }
 }
 document.querySelectorAll(".b.ink").forEach(inkify);
+setTimeout(() => { const t = document.getElementById("heroThread"); t.scrollTo({ top: t.scrollHeight, behavior: STILL ? "auto" : "smooth" }); }, STILL ? 0 : 3600);
 const PEOPLE = [
   { id: "you", label: "You", note: "organizer" },
   { id: "mom", label: "Mom", note: "joins" },
@@ -284,7 +285,8 @@ function build() {
     const phone = el("div", "tphone"); phone.id = "p-" + p.id;
     const screen = el("div", "screen");
     const c = el("div", "contact"); const av = el("div", "av", "SC"); av.setAttribute("aria-hidden", "true"); c.append(av, el("div", null, "Santa in the Chat"));
-    screen.append(c, el("div", "thread"), el("div", "chips"));
+    const th = el("div", "thread"); th.append(el("div", "hint", p.id === "you" ? "Tap NEW to start a Secret Santa, or Play a full exchange above." : "Wait for the organizer's code, then tap JOIN."));
+    screen.append(c, th, el("div", "chips"));
     const f = el("form", "tform"); const i = el("input"); i.placeholder = "iMessage"; i.setAttribute("aria-label", "Text Santa as " + p.label);
     const b = el("button", "send"); b.innerHTML = SEND_ICON; b.setAttribute("aria-label", "Send"); f.append(i, b);
     f.onsubmit = (ev) => { ev.preventDefault(); if (i.value.trim()) { send(p.id, i.value.trim()); i.value = ""; } };
@@ -304,6 +306,7 @@ function refreshChips() {
 }
 function bubble(id, text, mine, effect) {
   const th = document.querySelector("#p-" + id + " .thread");
+  th.querySelector(".hint")?.remove();
   const b = el("div", "b " + (mine ? "me" : "them") + (effect === "invisible" ? " ink" : ""), text);
   th.append(b);
   if (effect === "invisible") {
@@ -358,7 +361,7 @@ async function loadLive() {
     const j = await (await fetch("/api/turns")).json();
     const box = document.getElementById("liveBox"); box.innerHTML = "";
     if (!j.turns.length) { box.append(el("div", "muted", "No texts yet. Text START to be the first.")); return; }
-    if (j.source !== "linq") box.append(el("div", "muted", "No texts on the real line yet, so these come from the web tester."));
+    if (j.source !== "linq") box.append(el("div", "muted", "No texts on the iMessage number yet, so these come from the web tester."));
     for (const t of j.turns) {
       const mine = t.dir === "in";
       box.append(el("div", "who" + (mine ? " r" : ""), mine ? "Someone" : "Santa"));
