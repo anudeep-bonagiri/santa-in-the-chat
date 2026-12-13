@@ -249,3 +249,93 @@ test("feedback ask: once after DRAW, after BOUGHT only if never asked, at most t
   assert.equal(nudges(out).length, 0, "at most twice per person");
   assert.deepEqual((await st.getUser("+1B")).asked, ["bought", "draw"]);
 });
+
+// Sets up an exchange organized by `org` with the given members, by text. Returns the join code.
+async function setUp(st, org, orgName, members) {
+  await send(st, org, "new"); await send(st, org, "Fam"); await send(st, org, "20"); await send(st, org, "dec 24");
+  const code = textOf(await send(st, org, orgName)).match(/JOIN ([A-Z]+-\d{4})/)[1];
+  for (const [h, n] of members) { await send(st, h, "join " + code); await send(st, h, n); }
+  return code;
+}
+
+test("STOP always opts out, even halfway through a setup or a feedback note", async () => {
+  const st = memoryStore();
+  await send(st, "+1S", "new");
+  let out = await send(st, "+1S", "STOP");
+  assert.equal(out[0].text, "Okay, I won't text you again. Text START anytime to come back.");
+  let u = await st.getUser("+1S");
+  assert.equal(u.stopped, true);
+  assert.equal(u.step, null);
+
+  await send(st, "+1T", "FEEDBACK");
+  out = await send(st, "+1T", "stop");
+  assert.match(out[0].text, /won't text you again/);
+  assert.equal((await st.listFeedback(50)).length, 0, "STOP is never saved as a note");
+  u = await st.getUser("+1T");
+  assert.equal(u.stopped, true);
+  // CANCEL still just cancels.
+  await send(st, "+1U", "new");
+  out = await send(st, "+1U", "cancel");
+  assert.match(out[0].text, /cancelled/);
+  assert.notEqual((await st.getUser("+1U")).stopped, true);
+});
+
+test("DRAW skips people who texted STOP and tells the organizer who, by first name", async () => {
+  const st = memoryStore();
+  const code = await setUp(st, "+1A", "Anu", [["+1B", "Bo"], ["+1C", "Cy"], ["+1D", "Dana Smith"]]);
+  await send(st, "+1D", "STOP");
+  const out = await send(st, "+1A", "draw");
+  const reveals = out.filter((o) => o.effect && o.effect.name === "invisible");
+  assert.deepEqual(reveals.map((o) => o.to).sort(), ["+1A", "+1B", "+1C"]);
+  assert.ok(!out.some((o) => o.to === "+1D"));
+  const confirm = out.find((o) => /Names drawn for 3 people!/.test(o.text));
+  assert.match(confirm.text, /\nI left out Dana because they texted STOP\./);
+  const ex = await st.getExchange(code);
+  assert.ok(!("+1D" in ex.assign) && !Object.values(ex.assign).includes("+1D"));
+
+  // Dana comes back after the draw: she's told plainly she's not in this one.
+  const back = await send(st, "+1D", "giftee");
+  assert.match(back[0].text, /^You'd texted STOP before names were drawn for "Fam", so you're not in this one\./);
+});
+
+test("DRAW with too few people left after STOP says so", async () => {
+  const st = memoryStore();
+  await setUp(st, "+1A", "Anu", [["+1B", "Bo"], ["+1C", "Cy"]]);
+  await send(st, "+1C", "stop");
+  const out = await send(st, "+1A", "draw");
+  assert.match(out[0].text, /^I need at least 3 people to draw\. 3 joined, but Cy texted STOP, so only 2 can take part\. Forward this:/);
+});
+
+test("ASK to a giftee who stopped, and ANSWER to a Santa who stopped, say so honestly", async () => {
+  const st = memoryStore();
+  const code = await setUp(st, "+1A", "Anu", [["+1B", "Bo"], ["+1C", "Cy"]]);
+  await send(st, "+1A", "draw");
+  const ex = await st.getExchange(code);
+  const giftee = ex.assign["+1B"];
+  await send(st, "+1B", "ask what size are you?");
+  await send(st, giftee, "STOP");
+  let out = await send(st, "+1B", "ask any allergies?");
+  assert.equal(out.length, 1);
+  assert.equal(out[0].text, `Sorry, ${{ "+1A": "Anu", "+1C": "Cy" }[giftee]} has left this Secret Santa, so I can't pass your question along.`);
+
+  // The giftee comes back and answers, but now their Santa has stopped.
+  await send(st, "+1B", "STOP");
+  out = await send(st, giftee, "answer size M");
+  assert.deepEqual(out.map((o) => o.text), ["Sorry, your Santa has left this Secret Santa, so I can't pass that along."]);
+});
+
+test("REMIND counts only the people it actually texted", async () => {
+  const st = memoryStore();
+  await setUp(st, "+1A", "Anu", [["+1B", "Bo"], ["+1C", "Cy"], ["+1D", "Di"], ["+1E", "Ed"]]);
+  await send(st, "+1E", "STOP"); // before the draw: not in it at all
+  await send(st, "+1A", "draw");
+  await send(st, "+1D", "STOP"); // after the draw: in it, but can't be texted
+  let out = await send(st, "+1A", "remind");
+  assert.deepEqual(out.filter((o) => /Friendly nudge/.test(o.text)).map((o) => o.to).sort(), ["+1B", "+1C"]);
+  assert.equal(out.find((o) => o.to === "+1A").text, "Nudged 2 people who haven't bought yet. I didn't say who reminded them. 1 more hasn't bought but texted STOP, so I left them out.");
+  await send(st, "+1B", "bought"); await send(st, "+1C", "bought");
+  out = await send(st, "+1A", "remind");
+  assert.deepEqual(out.map((o) => o.text), ["Nobody to nudge. 1 more hasn't bought but texted STOP, so I left them out."]);
+  out = await send(st, "+1A", "who");
+  assert.match(out[0].text, /Names are drawn\. 2 of 4 have bought their gift\./);
+});

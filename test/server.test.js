@@ -237,3 +237,19 @@ test("api/turns hides free text in old stored rows and in a live name step", asy
   assert.doesNotMatch(shown, /Émile|mile|Oak/);
   assert.doesNotMatch(raw, /Émile|mile/);
 });
+
+test("mirror: replies about people who texted STOP never show names", () => {
+  const cases = [
+    "Sorry, Émile has left this Secret Santa, so I can't pass your question along.",
+    "🎄 Names drawn for 3 people! Everyone just got their person in a private text, hidden under invisible ink.\nI left out Émile because they texted STOP.",
+    'I need at least 3 people to draw. 3 joined, but Émile texted STOP, so only 2 can take part. Forward this:\nJoin our Secret Santa "Lopez Cousins". Text JOIN STAR-1234',
+    'You\'d texted STOP before names were drawn for "Lopez Cousins", so you\'re not in this one. Text NEW to start your own.',
+    "Nudged 2 people who haven't bought yet. I didn't say who reminded them. 1 more hasn't bought but texted STOP, so I left them out.",
+  ];
+  for (const t of cases) {
+    const shown = mirrorOut(t);
+    assert.doesNotMatch(shown, /Émile|Lopez|STAR-1234/, shown);
+    assert.notEqual(shown, "[reply]", t);
+    assert.equal(mirrorOut(shown), shown, "idempotent: " + shown);
+  }
+});
