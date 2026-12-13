@@ -128,8 +128,9 @@ test("group chat: start posts a code, stays quiet on chatter, never draws in pub
   const st = memoryStore();
   const g = { isGroup: true, chatId: "group-1" };
   let out = await send(st, "+1A", "Santa, start a secret santa for us", g);
-  assert.match(textOf(out), /code is ([A-Z]+-\d{4})/);
-  const code = textOf(out).match(/code is ([A-Z]+-\d{4})/)[1];
+  const code = textOf(out).match(/JOIN ([A-Z]+-\d{4}) to \+15550001111 or tap https:\/\/santa\.example\/j\/\1/)[1];
+  // Group posts carry the chat id and no handle, so they land in the group.
+  assert.deepEqual(out.map((o) => [o.chatId, o.to]), [["group-1", undefined]]);
   out = await send(st, "+1B", "lol what is this", g);
   assert.equal(out.length, 0);
   out = await send(st, "+1B", "in", g);

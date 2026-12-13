@@ -5,34 +5,10 @@ import { verifyWebhook } from "../lib/linq.js";
 import { redact, hashHandle } from "../lib/privacy.js";
 import { memoryStore, nsStore } from "../lib/store.js";
 import { handle } from "../lib/brain.js";
+import { secret, sign, postInbound } from "./linq-fake.js";
 
-const secret = "whsec_" + Buffer.from("test-secret-bytes-1234567890abcd").toString("base64");
-function sign(id, ts, body) {
-  const key = Buffer.from(secret.slice(6), "base64");
-  return "v1," + crypto.createHmac("sha256", key).update(`${id}.${ts}.${body}`).digest("base64");
-}
-
-// Posts a signed Linq message.received event to api/webhook.js. Linq sends are stubbed, nothing leaves the test.
-let eventN = 0;
-async function viaWebhook(text, from = "+12105550134") {
-  const { POST } = await import("../api/webhook.js");
-  const realFetch = globalThis.fetch, prevSecret = process.env.LINQ_WEBHOOK_SECRET;
-  globalThis.fetch = async () => new Response("{}", { status: 200 });
-  process.env.LINQ_WEBHOOK_SECRET = secret;
-  try {
-    const id = `evt_t_${++eventN}`;
-    const body = JSON.stringify({ event_type: "message.received", event_id: id, data: {
-      direction: "inbound", sender_handle: { handle: from, is_me: false }, chat: { id: "chat-" + from, is_group: false },
-      parts: [{ type: "text", value: text }],
-    } });
-    const ts = Math.floor(Date.now() / 1000);
-    return await POST(new Request("https://x/api/webhook", { method: "POST", body,
-      headers: { "webhook-id": id, "webhook-timestamp": String(ts), "webhook-signature": sign(id, ts, body) } }));
-  } finally {
-    globalThis.fetch = realFetch;
-    if (prevSecret === undefined) delete process.env.LINQ_WEBHOOK_SECRET; else process.env.LINQ_WEBHOOK_SECRET = prevSecret;
-  }
-}
+// Posts a signed 1:1 Linq message.received event to api/webhook.js. Linq sends are stubbed, nothing leaves the test.
+const viaWebhook = async (text, from = "+12105550134") => (await postInbound({ text, from })).res;
 
 test("webhook signature: valid, tampered, stale", () => {
   const body = JSON.stringify({ event_type: "message.received" });
