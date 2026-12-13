@@ -25,23 +25,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
+  :root { --space:clamp(72px, 10vw, 128px); --gap-lede:16px; --gap-body:40px; }
   * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:28px 22px; text-align:center; color:#fff; background:#C8173F; font:17px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
+  body { margin:0; min-height:100vh; min-height:100svh; display:grid; place-items:center; padding:calc(var(--space) / 2) 22px; text-align:center; color:#fff; background:#C8173F; font:17px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
   main { max-width:420px; }
-  h1 { font-weight:900; font-size:clamp(36px, 9vw, 52px); line-height:.98; letter-spacing:-.04em; margin:0 0 16px; }
-  .details { color:#fff; font-weight:700; font-size:20px; line-height:1.35; max-width:none; margin:-4px auto 6px; text-wrap:balance; }
-  .count { font-size:15px; margin:0 auto 18px; }
-  .gone { color:#fff; font-weight:700; font-size:20px; line-height:1.35; margin:26px auto 14px; }
+  h1 { font-weight:900; font-size:clamp(36px, 9vw, 52px); line-height:.98; letter-spacing:-.04em; margin:0 0 var(--gap-lede); }
+  .details { color:#fff; font-weight:700; font-size:20px; line-height:1.35; max-width:none; margin:0 auto; text-wrap:balance; }
+  .count { font-size:15px; margin:4px auto 0; }
+  .details:not([hidden]) ~ .code { margin-top:var(--gap-lede); }
+  .gone { color:#fff; font-weight:700; font-size:20px; line-height:1.35; margin:24px auto 0; }
   .code:empty, [hidden] { display:none !important; }
   .code { display:inline-block; font:600 20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#0A84FF; color:#fff; padding:8px 16px; border-radius:18px; border-bottom-right-radius:5px; }
-  a.cta { display:block; width:fit-content; margin:26px auto 14px; background:#fff; color:#C8173F; font-weight:800; text-decoration:none; font-weight:700; font-size:21px; padding:17px 30px; border-radius:999px; box-shadow:0 5px 0 #8E0F2C; }
+  a.cta { display:block; width:fit-content; margin:24px auto var(--gap-lede); background:#fff; color:#C8173F; font-weight:800; text-decoration:none; font-weight:700; font-size:21px; padding:17px 30px; border-radius:999px; box-shadow:0 5px 0 #8E0F2C; }
   a.cta:active { transform:translateY(4px); box-shadow:0 2px 0 #8E0F2C; }
   p { color:#FFE3EA; max-width:32ch; margin:0 auto; }
   #qr { background:#fff; padding:12px; border-radius:22px; box-shadow:0 30px 50px -28px rgba(70,4,22,.7); }
   a { color:inherit; }
   @media (max-width: 720px) { #qrbox { display:none !important; } }
   :focus-visible { outline:3px solid #fff; outline-offset:3px; }
-  .santa { display:block; width:88px; height:88px; margin:0 auto 22px; border-radius:50%; background:linear-gradient(180deg,#A5A8B1,#868991); box-shadow:0 0 0 4px #fff, 0 24px 40px -22px rgba(70,4,22,.8); }
+  .santa { display:block; width:88px; height:88px; margin:0 auto 24px; border-radius:50%; background:linear-gradient(180deg,#A5A8B1,#868991); box-shadow:0 0 0 4px #fff, 0 24px 40px -22px rgba(70,4,22,.8); }
   /* Santa in his sleigh is the mouse cursor (fine pointers only), same as the home page. Hotspot 2 9 is the runner's front curl. */
   @media (hover:hover) and (pointer:fine) {
     :root {
@@ -78,11 +80,11 @@
   <p id="hint">This opens Messages with your join code ready. Hit send, then tell Santa your name.</p>
   <noscript><style>#hint { display:none; }</style><p>Text JOIN and the code from your invite to (415) 294-7150, then tell Santa your name.</p></noscript>
   <p class="gone" id="gone" hidden>This invite isn't active. Ask whoever sent it for a new link.</p>
-  <div id="qrbox" style="display:none;margin:26px auto 0">
-    <p style="margin-bottom:10px">On a laptop? Scan with your phone's camera to join.</p>
+  <div id="qrbox" style="display:none;margin:var(--gap-body) auto 0">
+    <p style="margin-bottom:12px">On a laptop? Scan with your phone's camera to join.</p>
     <img id="qr" alt="QR code to join" width="220" height="220">
   </div>
-  <p style="margin-top:18px;font-size:14px"><a href="/">What is Santa in the Chat?</a></p>
+  <p style="margin-top:24px;font-size:14px"><a href="/">What is Santa in the Chat?</a></p>
 </main>
 <script>
 // Everything below only adds to the static page. Text goes in with textContent, never as HTML.

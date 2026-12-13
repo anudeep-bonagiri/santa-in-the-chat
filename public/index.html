@@ -33,6 +33,8 @@
     --berry:#C8173F; --berry-dark:#8E0F2C; --on-berry:#FFE3EA;
     --ink:#1A1720; --muted:#5E5A6B; --line:#ECEAF0; --page:#FFFFFF; --tint:#F4F4F6;
     --blue:#0A84FF; --grey:#E9E9EB; --hint:#6E6E73;
+    /* One vertical rhythm: section padding, heading to lede, heading block to content. The footer takes half a step. */
+    --space:clamp(72px, 10vw, 128px); --gap-lede:16px; --gap-body:40px;
     --sf:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   }
   * { box-sizing:border-box; }
@@ -44,8 +46,9 @@
   .wrap { max-width:1120px; margin:0 auto; padding-left:24px; padding-right:24px; }
 
   /* Hero band */
-  .hero { background:var(--berry); color:#fff; overflow:hidden; position:relative; }
-  .hero > .wrap { position:relative; z-index:1; }
+  /* The band fills the first screen; the nav stays on top and the rest centers in what's left */
+  .hero { background:var(--berry); color:#fff; overflow:hidden; position:relative; min-height:100vh; min-height:100svh; display:flex; flex-direction:column; }
+  .hero > .wrap { position:relative; z-index:1; width:100%; }
   .hero .snow { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 
   /* Intro: Santa's sleigh loops the moon once, first visit only. Hidden unless JS turns it on. */
@@ -66,7 +69,7 @@
   .nav nav { display:flex; gap:24px; font-weight:500; font-size:15px; }
   .nav nav a { text-decoration:none; color:var(--on-berry); }
   .nav nav a:hover { color:#fff; }
-  .hero-grid { display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, .9fr); gap:48px; align-items:center; padding-top:24px; padding-bottom:88px; }
+  .hero-grid { flex:1; display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, .9fr); gap:48px; align-items:center; align-content:center; padding-top:24px; padding-bottom:88px; }
   h1 { font-weight:900; font-size:clamp(44px, 6.4vw, 84px); line-height:.93; letter-spacing:-.045em; margin:0 0 22px; }
   .lede { font-size:clamp(18px, 1.9vw, 21px); color:var(--on-berry); max-width:37ch; margin:0 0 32px; text-wrap:pretty; }
   .cta { display:inline-flex; align-items:center; gap:12px; background:#fff; color:var(--berry); text-decoration:none; font-weight:800; font-size:21px; padding:17px 30px 17px 24px; border-radius:999px; box-shadow:0 5px 0 var(--berry-dark); transition:transform .08s, box-shadow .08s; }
@@ -132,9 +135,9 @@
   @keyframes dlvIn { from { opacity:0; } }
 
   /* Sections */
-  section { padding-top:96px; padding-bottom:96px; }
-  h2 { font-weight:900; font-size:clamp(34px, 4.4vw, 52px); line-height:1; letter-spacing:-.035em; margin:0 0 14px; }
-  .sub { color:var(--muted); margin:0 0 40px; max-width:56ch; font-size:18px; }
+  section { padding-top:var(--space); padding-bottom:var(--space); }
+  h2 { font-weight:900; font-size:clamp(34px, 4.4vw, 52px); line-height:1; letter-spacing:-.035em; margin:0 0 var(--gap-lede); }
+  .sub { color:var(--muted); margin:0 0 var(--gap-body); max-width:56ch; font-size:18px; }
 
   .steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:32px; }
   .steps li { display:flex; flex-direction:column; }
@@ -145,12 +148,12 @@
   }
   .steps p { margin:0; color:var(--muted); font-size:16px; }
   .steps b, .note b { color:var(--ink); }
-  .note { margin:44px 0 0; max-width:62ch; color:var(--muted); }
+  .note { margin:var(--gap-body) 0 0; max-width:62ch; color:var(--muted); }
   .note + .note { margin-top:10px; }
   .note a { color:var(--berry); font-weight:700; }
 
   .try { background:var(--tint); }
-  .bar { display:flex; gap:12px; align-items:center; margin-bottom:32px; flex-wrap:wrap; }
+  .bar { display:flex; gap:12px; align-items:center; margin-bottom:var(--gap-body); flex-wrap:wrap; }
   .btn { border:0; background:var(--ink); color:#fff; border-radius:999px; padding:12px 22px; font:700 16px "Schibsted Grotesk", system-ui, sans-serif; cursor:pointer; }
   .btn.ghost { background:transparent; color:var(--ink); box-shadow:inset 0 0 0 2px var(--ink); }
   .btn:disabled { opacity:.5; cursor:wait; }
@@ -181,8 +184,9 @@
   .live .who.r { align-self:flex-end; }
   .muted { color:var(--muted); font-size:15px; }
 
-  footer { padding-top:40px; padding-bottom:56px; color:var(--muted); font-size:15px; border-top:1px solid var(--line); }
+  footer { padding-top:calc(var(--space) / 2); padding-bottom:calc(var(--space) / 2); color:var(--muted); font-size:15px; border-top:1px solid var(--line); }
   footer p { max-width:70ch; margin:0 0 10px; }
+  footer p:last-child { margin-bottom:0; }
   footer .links { display:flex; gap:18px; flex-wrap:wrap; font-size:14px; }
 
   /* Tablet */
@@ -192,10 +196,11 @@
     .screen { height:560px; border-radius:38px; }
     .steps { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:36px 28px; }
     /* Phones become a swipeable row: You, Mom, Sam */
-    .tester { display:flex; gap:20px; overflow-x:auto; scroll-snap-type:x mandatory; padding:4px 24px 24px; margin:0 -24px; scrollbar-width:none; }
+    .tester { display:flex; gap:20px; overflow-x:auto; scroll-snap-type:x mandatory; padding:4px 24px 24px; margin:0 -24px -24px; scrollbar-width:none; }
     .tester::-webkit-scrollbar { display:none; }
     .tcol { flex:0 0 min(320px, 80vw); scroll-snap-align:center; }
-    .swipe { display:block; margin:-14px 0 18px; color:var(--muted); font-size:15px; }
+    .bar { margin-bottom:var(--gap-lede); }
+    .swipe { display:block; margin:0 0 var(--gap-lede); color:var(--muted); font-size:15px; }
   }
   /* Phone */
   @media (max-width: 720px) {
@@ -203,7 +208,6 @@
     .hero-grid { grid-template-columns:1fr; gap:44px; padding-top:8px; padding-bottom:64px; }
     .iphone { margin:0 auto; width:300px; }
     .screen { height:540px; }
-    section { padding-top:64px; padding-bottom:64px; }
     .cta { font-size:19px; }
   }
   @media (max-width: 520px) {

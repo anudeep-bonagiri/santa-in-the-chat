@@ -27,7 +27,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root { --berry:#C8173F; --berry-dark:#8E0F2C; --on-berry:#FFE3EA; --ink:#1A1720; --muted:#5E5A6B; --line:#ECEAF0; }
+  :root { --berry:#C8173F; --berry-dark:#8E0F2C; --on-berry:#FFE3EA; --ink:#1A1720; --muted:#5E5A6B; --line:#ECEAF0;
+    /* Same rhythm as the home page: section padding, heading to lede, heading block to content. Footer is half a step. */
+    --space:clamp(72px, 10vw, 128px); --gap-lede:16px; --gap-body:40px; }
   * { box-sizing:border-box; }
   body { margin:0; background:#fff; color:var(--ink); font:17px/1.55 "Schibsted Grotesk", system-ui, sans-serif; }
   a { color:inherit; }
@@ -36,36 +38,37 @@
   .wrap { max-width:1120px; margin:0 auto; padding-left:24px; padding-right:24px; }
   [hidden] { display:none !important; }
 
-  .hero { background:var(--berry); color:#fff; }
+  .hero { background:var(--berry); color:#fff; min-height:100vh; min-height:100svh; display:flex; flex-direction:column; }
+  .hero > .wrap { width:100%; }
   .nav { padding-top:22px; padding-bottom:22px; }
   .brand { font-weight:800; font-size:19px; letter-spacing:-.01em; text-decoration:none; }
-  .hero-grid { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:56px; align-items:center; padding-top:24px; padding-bottom:88px; }
-  .santa { display:block; width:72px; height:72px; margin:0 0 26px; border-radius:50%; background:linear-gradient(180deg,#A5A8B1,#868991); box-shadow:0 0 0 4px #fff, 0 24px 40px -22px rgba(70,4,22,.8); }
-  h1 { font-weight:900; font-size:clamp(42px, 6vw, 76px); line-height:.95; letter-spacing:-.045em; margin:0 0 32px; }
+  .hero-grid { flex:1; display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:56px; align-items:center; align-content:center; padding-top:24px; padding-bottom:88px; }
+  .santa { display:block; width:72px; height:72px; margin:0 0 24px; border-radius:50%; background:linear-gradient(180deg,#A5A8B1,#868991); box-shadow:0 0 0 4px #fff, 0 24px 40px -22px rgba(70,4,22,.8); }
+  h1 { font-weight:900; font-size:clamp(42px, 6vw, 76px); line-height:.95; letter-spacing:-.045em; margin:0 0 var(--gap-body); }
   .cta { display:inline-flex; align-items:center; gap:12px; background:#fff; color:var(--berry); text-decoration:none; font-weight:800; font-size:21px; padding:17px 30px 17px 24px; border-radius:999px; box-shadow:0 5px 0 var(--berry-dark); transition:transform .08s, box-shadow .08s; }
   .cta:active { transform:translateY(4px); box-shadow:0 1px 0 var(--berry-dark); }
   .cta svg { flex:none; }
-  .fine { margin:18px 0 0; color:var(--on-berry); font-size:15px; max-width:44ch; }
-  .count { margin:14px 0 0; color:#fff; font-weight:700; font-size:15px; }
+  .fine { margin:var(--gap-lede) 0 0; color:var(--on-berry); font-size:15px; max-width:44ch; }
+  .count { margin:8px 0 0; color:#fff; font-weight:700; font-size:15px; }
   .scan { display:none; width:236px; text-align:center; }
   .scan.on { display:block; }
   .scan img { display:block; width:236px; height:236px; background:#fff; padding:14px; border-radius:24px; box-shadow:0 30px 50px -28px rgba(70,4,22,.7); }
   .scan p { margin:12px 0 0; color:var(--on-berry); font-size:15px; }
 
-  section { padding-top:88px; padding-bottom:88px; }
-  h2 { font-weight:900; font-size:clamp(32px, 4vw, 46px); line-height:1; letter-spacing:-.035em; margin:0 0 36px; }
+  section { padding-top:var(--space); padding-bottom:var(--space); }
+  h2 { font-weight:900; font-size:clamp(34px, 4.4vw, 52px); line-height:1; letter-spacing:-.035em; margin:0 0 var(--gap-body); }
   .steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:36px; counter-reset:step; }
   .steps li { counter-increment:step; color:var(--muted); font-size:17px; max-width:32ch; }
   .steps li::before { content:counter(step); display:block; color:var(--berry); font-weight:900; font-size:40px; line-height:1; letter-spacing:-.03em; margin-bottom:12px; }
   .steps b { color:var(--ink); }
 
-  footer { padding-top:40px; padding-bottom:56px; color:var(--muted); font-size:15px; border-top:1px solid var(--line); }
+  footer { padding-top:calc(var(--space) / 2); padding-bottom:calc(var(--space) / 2); color:var(--muted); font-size:15px; border-top:1px solid var(--line); }
   footer p { max-width:70ch; margin:0 0 10px; }
+  footer p:last-child { margin-bottom:0; }
 
   @media (max-width: 860px) {
     .hero-grid { grid-template-columns:minmax(0, 1fr); gap:44px; padding-top:8px; padding-bottom:64px; }
     .steps { grid-template-columns:minmax(0, 1fr); gap:28px; }
-    section { padding-top:64px; padding-bottom:64px; }
   }
   @media (max-width: 720px) { .scan.on { display:none; } .cta { font-size:19px; } }
   /* Santa in his sleigh is the mouse cursor (fine pointers only), same as the home page. Hotspot 2 9 is the runner's front curl. */
