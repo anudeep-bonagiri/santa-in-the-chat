@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { handle, drawNames, parseDate, parseBudget, normalizeCode } from "../lib/brain.js";
+import { handle, drawNames, parseDate, parseBudget, normalizeCode, cleanName, formatNumber } from "../lib/brain.js";
 import { mirrorOut } from "../lib/privacy.js";
 import { memoryStore } from "../lib/store.js";
 
@@ -43,7 +43,7 @@ test("full exchange: setup, join, draw, ask, answer, wish, bought, remind", asyn
   assert.match(textOf(out), /Santa in the Chat/);
   out = await send(st, "+1A", "new");
   assert.match(textOf(out), /What should we call it/);
-  out = await send(st, "+1A", "Bonagiri Family");
+  out = await send(st, "+1A", "Roommates");
   assert.match(textOf(out), /budget/i);
   out = await send(st, "+1A", "cheap");
   assert.match(textOf(out), /number/);
@@ -52,7 +52,7 @@ test("full exchange: setup, join, draw, ask, answer, wish, bought, remind", asyn
   assert.match(textOf(out), /your name/);
   out = await send(st, "+1A", "anu");
   const code = textOf(out).match(/JOIN ([A-Z]+-\d{4})/)[1];
-  assert.match(out[0].text, /"Bonagiri Family" is ready \(\$30, Thu Dec 24\)/);
+  assert.match(out[0].text, /"Roommates" is ready \(\$30, Thu Dec 24\)/);
   assert.match(out[1].text, /santa\.example\/j\//);
 
   // Not enough people yet.
@@ -62,7 +62,7 @@ test("full exchange: setup, join, draw, ask, answer, wish, bought, remind", asyn
   out = await send(st, "+1B", `join ${code.toLowerCase().replace("-", " ")}`);
   assert.match(textOf(out), /What name/);
   out = await send(st, "+1B", "priya");
-  assert.match(out[0].text, /You're in "Bonagiri Family"/);
+  assert.match(out[0].text, /You're in "Roommates"/);
   assert.equal(out[1].to, "+1A");
   assert.match(out[1].text, /Priya joined/);
 
@@ -106,7 +106,7 @@ test("full exchange: setup, join, draw, ask, answer, wish, bought, remind", asyn
   const giftee = ex.assign[giver];
   out = await send(st, giver, "ask what's your shoe size?");
   const toGiftee = out.find((o) => o.to === giftee);
-  assert.match(toGiftee.text, /Your Secret Santa in "Bonagiri Family" asks/);
+  assert.match(toGiftee.text, /Your Secret Santa in "Roommates" asks/);
   assert.doesNotMatch(toGiftee.text, /Raj/);
   out = await send(st, giftee, "answer size 9!");
   const back = out.find((o) => o.to === giver);
@@ -129,7 +129,7 @@ test("group chat: start posts a code, stays quiet on chatter, never draws in pub
   const st = memoryStore();
   const g = { isGroup: true, chatId: "group-1" };
   let out = await send(st, "+1A", "Santa, start a secret santa for us", g);
-  const code = textOf(out).match(/JOIN ([A-Z]+-\d{4}) to \+15550001111 or tap https:\/\/santa\.example\/j\/\1/)[1];
+  const code = textOf(out).match(/JOIN ([A-Z]+-\d{4}) to \+1 \(555\) 000-1111 or tap https:\/\/santa\.example\/j\/\1/)[1];
   // Group posts carry the chat id and no handle, so they land in the group.
   assert.deepEqual(out.map((o) => [o.chatId, o.to]), [["group-1", undefined]]);
   out = await send(st, "+1B", "lol what is this", g);
@@ -209,7 +209,7 @@ test("FEEDBACK: note, bare then note, cancel, group refusal, phone redaction", a
   assert.equal((await st.listFeedback(1))[0].text, "JOIN [code] failed from https://santa.example/j/[code]");
 });
 
-test("feedback ask: once after DRAW, after BOUGHT only if never asked, at most twice per person", async () => {
+test("feedback ask: never with the draw, once per person after BOUGHT or the organizer's first REMIND", async () => {
   const st = memoryStore();
   const NUDGE = "How did that go? Text FEEDBACK and a note anytime.";
   const nudges = (out) => out.filter((o) => o.text.includes(NUDGE));
@@ -227,28 +227,30 @@ test("feedback ask: once after DRAW, after BOUGHT only if never asked, at most t
   const c1 = await newExchange("+1A", "Anu");
   await join("+1B", c1, "Bo"); await join("+1C", c1, "Cy"); await join("+1D", c1, "Di");
   let out = await send(st, "+1A", "draw");
+  assert.equal(nudges(out).length, 0, "the draw text is only about the draw");
+  assert.match(out.find((o) => o.to === "+1A" && /Names drawn/.test(o.text)).text, /I never show anyone the full list\.( I told the group chat too\.)?$/);
+
+  out = await send(st, "+1A", "remind");
   assert.equal(nudges(out).length, 1);
   assert.equal(nudges(out)[0].to, "+1A");
-  assert.match(nudges(out)[0].text, /Names drawn for 4 people![^\n]*\nHow did that go\?/);
-
+  assert.match(nudges(out)[0].text, /^Nudged 3 people who haven't bought yet\. I didn't say who reminded them\.\nHow did that go\?/);
+  out = await send(st, "+1A", "remind");
+  assert.equal(nudges(out).length, 0, "only the first REMIND");
   out = await send(st, "+1A", "bought");
-  assert.equal(nudges(out).length, 0, "organizer was already asked at the draw");
+  assert.equal(nudges(out).length, 0, "the organizer was already asked");
+
   out = await send(st, "+1B", "bought");
   assert.equal(out[0].text, `Nice 🎁 Marked as bought. 2 of 4 gifts are ready.\n${NUDGE}`);
   out = await send(st, "+1B", "bought");
-  assert.equal(nudges(out).length, 0, "never asked twice for BOUGHT");
+  assert.equal(nudges(out).length, 0, "never asked twice");
 
-  // Bo organizes his own exchange: asked after that draw (second and last time).
+  // Bo organizes his own exchange later: already asked, so not again.
   const c2 = await newExchange("+1B", "Bo");
   await join("+1C", c2, "Cy"); await join("+1D", c2, "Di");
-  out = await send(st, "+1B", "draw");
-  assert.equal(nudges(out).length, 1);
-  const c3 = await newExchange("+1B", "Bo");
-  await join("+1C", c3, "Cy"); await join("+1D", c3, "Di");
-  out = await send(st, "+1B", "draw");
-  assert.match(textOf(out), /Names drawn/);
-  assert.equal(nudges(out).length, 0, "at most twice per person");
-  assert.deepEqual((await st.getUser("+1B")).asked, ["bought", "draw"]);
+  await send(st, "+1B", "draw");
+  out = await send(st, "+1B", "remind");
+  assert.equal(nudges(out).length, 0, "once per person, ever");
+  assert.deepEqual((await st.getUser("+1B")).asked, ["bought"]);
 });
 
 // Sets up an exchange organized by `org` with the given members, by text. Returns the join code.
@@ -333,7 +335,7 @@ test("REMIND counts only the people it actually texted", async () => {
   await send(st, "+1D", "STOP"); // after the draw: in it, but can't be texted
   let out = await send(st, "+1A", "remind");
   assert.deepEqual(out.filter((o) => /Friendly nudge/.test(o.text)).map((o) => o.to).sort(), ["+1B", "+1C"]);
-  assert.equal(out.find((o) => o.to === "+1A").text, "Nudged 2 people who haven't bought yet. I didn't say who reminded them. 1 more hasn't bought but texted STOP, so I left them out.");
+  assert.equal(out.find((o) => o.to === "+1A").text, "Nudged 2 people who haven't bought yet. I didn't say who reminded them. 1 more hasn't bought but texted STOP, so I left them out.\nHow did that go? Text FEEDBACK and a note anytime.");
   await send(st, "+1B", "bought"); await send(st, "+1C", "bought");
   out = await send(st, "+1A", "remind");
   assert.deepEqual(out.map((o) => o.text), ["Nobody to nudge. 1 more hasn't bought but texted STOP, so I left them out."]);
@@ -524,4 +526,66 @@ test("a past swap date asks again, in setup and with DATE", async () => {
   out = await send(st, "+1A", "budget forty dollars");
   assert.equal(out[0].text, "Budget set to $40.");
   assert.equal(mirrorOut("Dec 1 has already passed. Send DATE and a day that's coming up, like DATE Dec 24."), "Dec 1 has already passed. Send DATE and a day that's coming up, like DATE Dec 24.");
+});
+
+test("cleanName keeps accents and only capitalizes first letters", async () => {
+  assert.equal(cleanName("José Ñúñez"), "José Ñúñez");
+  assert.equal(cleanName("josé ñúñez"), "José Ñúñez");
+  assert.equal(cleanName("  émile   mcKenzie "), "Émile McKenzie");
+  assert.equal(cleanName("mary-jane o'brien"), "Mary-Jane O'brien");
+  assert.equal(cleanName("Jose\u0301"), "José", "a decomposed accent is kept");
+  assert.equal(cleanName("🎅🎄"), null);
+  const st = memoryStore();
+  const code = await setUp(st, "+1A", "anu", [["+1B", "josé ñúñez"]]);
+  assert.deepEqual((await st.getExchange(code)).members.map((m) => m.name), ["Anu", "José Ñúñez"]);
+});
+
+test("Santa's number is written +1 (415) 294-7150 in invites and join lines", async () => {
+  assert.equal(formatNumber("+14152947150"), "+1 (415) 294-7150");
+  assert.equal(formatNumber("4152947150"), "+1 (415) 294-7150");
+  assert.equal(formatNumber("+1 (Santa)"), "+1 (Santa)");
+  const st = memoryStore();
+  const c = { ...ctx, number: "+14152947150" };
+  await handle(st, { from: "+1A", text: "new Fam", chatId: "c", isGroup: false }, c);
+  await handle(st, { from: "+1A", text: "20", chatId: "c", isGroup: false }, c);
+  await handle(st, { from: "+1A", text: "dec 24", chatId: "c", isGroup: false }, c);
+  const out = await handle(st, { from: "+1A", text: "Anu", chatId: "c", isGroup: false }, c);
+  assert.match(out[1].text, /Text JOIN [A-Z]+-\d{4} to \+1 \(415\) 294-7150 or tap/);
+});
+
+test("example names carry no real surname", async () => {
+  const st = memoryStore();
+  let out = await send(st, "+1N", "new");
+  assert.equal(out[0].text, 'Let\'s set it up. What should we call it? (like "Roommates" or "Office Elves")');
+  out = await send(st, "+1N", "   ");
+  assert.doesNotMatch(textOf(out), /Bonagiri/);
+});
+
+test("someone in two exchanges hears which one each change went to", async () => {
+  const st = memoryStore();
+  const c1 = await setUp(st, "+1A", "Anu", [["+1B", "Bo"], ["+1C", "Cy"]]);
+  // One exchange: no name in the confirmations.
+  assert.equal((await send(st, "+1B", "wish socks"))[0].text, "Saved your wishlist 📝 Your Santa gets it the moment names are drawn.");
+  assert.equal((await send(st, "+1A", "budget 25"))[0].text, "Budget set to $25.");
+  // Anu starts a second one called Roommates. Now confirmations name it.
+  await send(st, "+1A", "new"); await send(st, "+1A", "Roommates"); await send(st, "+1A", "none");
+  const c2 = textOf(await send(st, "+1A", "skip")).match(/JOIN ([A-Z]+-\d{4})/)[1];
+  assert.notEqual(c1, c2);
+  assert.equal((await send(st, "+1A", "wish a scarf"))[0].text, "Saved your wishlist to Roommates 📝 Your Santa gets it the moment names are drawn.");
+  assert.equal((await send(st, "+1A", "budget 30"))[0].text, "Budget for Roommates set to $30.");
+  assert.equal((await send(st, "+1A", "date dec 23"))[0].text, "Gift swap for Roommates set for Wed Dec 23.");
+  for (const [h, n] of [["+1B", "Bo"], ["+1D", "Di"]]) { await send(st, h, "join " + c2); if (n === "Di") await send(st, h, n); }
+  await send(st, "+1E", "join " + c2); await send(st, "+1E", "Ed");
+  assert.equal((await send(st, "+1A", "exclude Bo and Di"))[0].text, "Got it: Bo and Di won't draw each other in Roommates.");
+  const drawn = await send(st, "+1A", "draw");
+  assert.match(drawn.find((o) => o.to === "+1A" && /Names drawn/.test(o.text)).text, /^🎄 Names drawn for 4 people in Roommates! /);
+  assert.match((await send(st, "+1B", "bought"))[0].text, /^Nice 🎁 Marked as bought in Roommates\. 1 of 4 gifts are ready\./);
+  // The mirror hides the exchange name.
+  for (const t of ["Saved your wishlist to Roommates 📝 Your Santa just got it.", "Budget for Roommates set to $30.", "Gift swap for Roommates set for Wed Dec 23.", "Nice 🎁 Marked as bought in Roommates. 1 of 4 gifts are ready.", "🎄 Names drawn for 4 people in Roommates! Everyone just got their person."]) {
+    const shown = mirrorOut(t);
+    assert.doesNotMatch(shown, /Roommates/, shown);
+    assert.notEqual(shown, "[reply]", t);
+    assert.equal(mirrorOut(shown), shown);
+  }
+  assert.equal(mirrorOut("Saved your wishlist to Roommates 📝 Your Santa just got it."), "Saved your wishlist to [group] 📝 Your Santa just got it.");
 });

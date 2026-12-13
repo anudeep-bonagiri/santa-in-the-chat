@@ -123,7 +123,7 @@ test("redaction hides join codes, join links and exchange names, keeps Santa's o
   const prev = process.env.LINQ_NUMBER;
   process.env.LINQ_NUMBER = "+14152947150";
   try {
-    const invite = 'Join our Secret Santa "Bonagiri Family" ($30 gifts). Text JOIN STAR-6182 to +14152947150 or tap https://santa-in-the-chat.vercel.app/j/STAR-6182.';
+    const invite = 'Join our Secret Santa "Roommates" ($30 gifts). Text JOIN STAR-6182 to +14152947150 or tap https://santa-in-the-chat.vercel.app/j/STAR-6182.';
     assert.equal(redact(invite, [], { quoted: true }),
       'Join our Secret Santa "[group]" ($30 gifts). Text JOIN [code] to +14152947150 or tap https://santa-in-the-chat.vercel.app/j/[code].');
     // Codes match the generator's words in any case and the spacing people type; other words stay.
@@ -133,9 +133,9 @@ test("redaction hides join codes, join links and exchange names, keeps Santa's o
     assert.equal(redact("tap https://x.app/j/whatever?ref=1 now"), "tap https://x.app/j/[code] now");
     // Quoted exchange names in Santa's replies, and known exchange names anywhere.
     assert.equal(redact('🎄 "Office Elves" is ready ($30, Thu Dec 24).', [], { quoted: true }), '🎄 "[group]" is ready ($30, Thu Dec 24).');
-    assert.equal(redact("🤫 Bonagiri Family: you're Secret Santa for Raj.", ["Raj"], { groups: ["Bonagiri Family"] }),
+    assert.equal(redact("🤫 Roommates: you're Secret Santa for Raj.", ["Raj"], { groups: ["Roommates"] }),
       "🤫 [group]: you're Secret Santa for [name].");
-    assert.equal(redact("bonagiri family", [], { groups: ["Bonagiri Family"] }), "[group]");
+    assert.equal(redact("roommates", [], { groups: ["Roommates"] }), "[group]");
     // Inbound text keeps its quotes unless asked.
     assert.equal(redact('the "draw" button'), 'the "draw" button');
   } finally {

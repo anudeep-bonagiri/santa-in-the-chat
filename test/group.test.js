@@ -11,6 +11,7 @@ const { getStore } = await import("../lib/runtime.js");
 
 const A = "+12105550101", B = "+12105550102", C = "+12105550103", D = "+12105550104";
 const SANTA = "+14155550000";
+const SANTA_TEXT = "+1 (415) 555-0000";
 
 // Every text Santa sends anywhere in these tests: short, and never an em or en dash.
 async function post(opts) {
@@ -21,7 +22,7 @@ async function post(opts) {
 }
 const group = (gid, from, text, extra = {}) => post({ text, from, chatId: gid, isGroup: true, ...extra });
 const dm = (from, text) => post({ text, from, chatId: "dm-" + from });
-const joinLine = (code) => `text JOIN ${code} to ${SANTA} or tap https://santa.example/j/${code}`;
+const joinLine = (code) => `text JOIN ${code} to ${SANTA_TEXT} or tap https://santa.example/j/${code}`;
 const toGroup = (sent, gid) => sent.filter((s) => s.chatId === gid);
 
 async function start(gid, from = A) {
@@ -141,7 +142,7 @@ test("REMIND: a gentle nudge in the group that names nobody, private nudges to w
   const nudge = "🔔 Gentle nudge from the North Pole: \"Group Secret Santa\" is coming up. Bought your gift? Text me BOUGHT. Forgot who you have? Text me GIFTEE.";
   assert.deepEqual(toGroup(sent, "grp-remind").map((s) => [s.text, s.effect]), [[nudge, { type: "bubble", name: "gentle" }]]);
   assert.deepEqual(sent.filter((s) => s.to).map((s) => s.to), [C]);
-  assert.equal(sent.find((s) => s.chatId === "dm-" + A).text, "Nudged 1 person who hasn't bought yet, plus a gentle nudge in the group chat that names nobody. I didn't say who reminded them.");
+  assert.equal(sent.find((s) => s.chatId === "dm-" + A).text, "Nudged 1 person who hasn't bought yet, plus a gentle nudge in the group chat that names nobody. I didn't say who reminded them.\nHow did that go? Text FEEDBACK and a note anytime.");
 
   // The organizer can also nudge from the group. Others can't.
   sent = await group("grp-remind", A, "REMIND");
