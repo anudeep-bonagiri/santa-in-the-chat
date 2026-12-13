@@ -118,3 +118,48 @@ test("worst case: DRAW for 10 with every Linq call hanging stays well under 60 s
     assert.match(texts[1], /Text ASK/, k);
   }
 });
+
+test("a refused send goes out once more as plain text; a 1005 link refusal sends the link on its own", async () => {
+  const inbound = { from: "+1Q", chatId: "grp-q", isGroup: true };
+  const start = { chatId: "grp-q", text: "🎅 Secret Santa is on! Join in a private text so nobody sees who you get: text JOIN ELF-1234 to +1 (415) 294-7150 or tap https://santa.example/j/ELF-1234\nWhoever started this is the organizer.", effect: { type: "screen", name: "sparkles" } };
+  const refuse = (code) => new Response(JSON.stringify({ success: false, error: { status: 400, code, message: "First outbound message cannot contain links" } }), { status: 400 });
+
+  // 1005: the first try is refused, then the text without the link, then the link alone.
+  let first = true;
+  let r = await capturingErrors(() => withFakeLinq(() => deliver([start], inbound), () => (first ? ((first = false), refuse(1005)) : null)));
+  assert.deepEqual(r.value.sent.map((s) => [s.text, s.effect]), [
+    [start.text, start.effect],
+    ["🎅 Secret Santa is on! Join in a private text so nobody sees who you get: text JOIN ELF-1234 to +1 (415) 294-7150\nWhoever started this is the organizer.", null],
+    ["https://santa.example/j/ELF-1234", null],
+  ]);
+  assert.deepEqual(r.value.value.map((x) => x.ok), [true]);
+  assert.equal(r.lines.length, 1);
+
+  // Any other refusal of a text with an effect: the same text again, plain.
+  first = true;
+  r = await capturingErrors(() => withFakeLinq(() => deliver([start], inbound), () => (first ? ((first = false), refuse(1001)) : null)));
+  assert.deepEqual(r.value.sent.map((s) => [s.text, s.effect]), [[start.text, start.effect], [start.text, null]]);
+
+  // A timeout or a server error is never re-sent: it may already have gone out.
+  for (const respond of [(s, init) => hang(init), () => new Response("oops", { status: 502 })]) {
+    r = await capturingErrors(() => withFakeLinq(() => deliver([start], inbound, { timeoutMs: 30 }), respond));
+    assert.equal(r.value.sent.length, 1);
+    assert.equal(r.value.value[0].ok, false);
+    assert.equal(r.lines.length, 1);
+  }
+});
+
+test("the group start post keeps its link and effect: it goes to an existing chat, which Linq allows", async () => {
+  const prev = process.env.SITE_URL;
+  process.env.SITE_URL = "https://santa.example";
+  let sent;
+  try {
+    ({ sent } = await postInbound({ text: "start a secret santa", from: "+12105550199", chatId: "grp-first", isGroup: true }));
+  } finally {
+    if (prev === undefined) delete process.env.SITE_URL; else process.env.SITE_URL = prev;
+  }
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].path, "/chats/grp-first/messages", "never POST /v3/chats, where the first-message rule applies");
+  assert.match(sent[0].text, /https?:\/\/\S+\/j\/[A-Z]+-\d{4}/);
+  assert.deepEqual(sent[0].effect, { type: "screen", name: "sparkles" });
+});
