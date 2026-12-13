@@ -101,6 +101,7 @@ All messaging goes through the Linq Partner API v3 (`https://api.linqapp.com/api
 - **QR codes are drawn in the browser.** The join and group pages build their QR codes with a vendored copy of qrcode-generator 2.0.4 (MIT license) in `public/vendor/qrcode.js`, so the join link is never sent to a QR service. Phones and iPads skip the QR code.
 - **STOP opts out.** After STOP, Santa drops any text addressed to that person until they text again. STOP in a group mutes only that group.
 - **The event count gets a hash.** The Merry Shipmas user count receives an HMAC hash of the sender, never the number, and only for people who text Santa directly or whose group message Santa answers. The home, join and group pages also load the event's visitor script (`u.js`).
+- **Invite lookups are counted by hash.** The rate limit on `/api/invite` stores an HMAC-SHA256 of the client IP keyed with `MS_INGEST_KEY` (cut to 16 hex characters), never the IP. Without the key it uses a random key per server instance.
 - Every response carries `X-Robots-Tag: noindex`.
 
 ## Endpoints
@@ -112,7 +113,7 @@ All messaging goes through the Linq Partner API v3 (`https://api.linqapp.com/api
 | `GET /group` | Sign-up page for Santa in your group chat. The button opens Messages with `GROUP` addressed to Santa. Laptops get a QR code, and the sign-up count shows once 3 or more people have signed up. |
 | `GET /api/health` | Santa's number, whether Linq is configured, and database status. |
 | `GET /api/turns` | The last five turns, as command words and placeholders. |
-| `GET /api/invite?code=ELF-4821` | Name, budget, date and member count of an exchange that hasn't drawn yet. `{"ok": false}` for an unknown, drawn or malformed code, and a 503 if the database lookup fails. |
+| `GET /api/invite?code=ELF-4821` | Name, budget, date and member count of an exchange that hasn't drawn yet. `{"ok": false}` for an unknown, drawn or malformed code, and a 503 if the database lookup fails. Each client gets 30 lookups per 10 minutes, and 10 lookups of codes that don't exist. Past either limit it returns 429 with `Retry-After`. |
 | `GET /api/signups` | How many people texted GROUP, web tester sign-ups left out. |
 | `POST /api/brain` | Web tester. Body: `{"session": "abc123", "as": "you", "text": "NEW"}`. Runs the same brain in a `web:` namespace that a texted code can never reach, and texts nobody. |
 | `OPTIONS /api/brain` | CORS preflight. Returns 204. Every JSON response allows any origin. |
@@ -165,10 +166,11 @@ Deploy:
 
 ## Tests
 
-`npm test` runs 62 tests in 6 files with Node's built-in test runner, and all 62 pass. Linq sends are stubbed and recorded, and webhooks are signed with a test secret, so nothing leaves the machine.
+`npm test` runs 66 tests in 7 files with Node's built-in test runner, and all 66 pass. Linq sends are stubbed and recorded, and webhooks are signed with a test secret, so nothing leaves the machine.
 
 - `test/brain.test.js` (23): budgets in words, plain-English dates, past dates, names with accents and how Santa's number is written; the draw gives nobody themselves, respects exclusions and finds a valid draw whenever one exists; a full exchange through NEW, JOIN, WISH, DRAW, ASK, ANSWER, BOUGHT and REMIND; STOP during a setup, and how DRAW, REMIND, ASK and ANSWER treat people who stopped; EXCLUDE refusing a rule that would make DRAW impossible; plain-English phrases and typos; the YES offer for unmatched questions; FEEDBACK and when Santa asks for it; someone in two exchanges.
 - `test/group.test.js` (10): signed group webhooks through `api/webhook.js`. Replies land in the group chat, chatter gets no reply and never reaches the mirror, "who's in" shows only a count and first names, group DRAW is refused, a private DRAW tells the group only that names are drawn, REMIND names nobody, STOP mutes one group, @mentions read as commands, and the Error 2008 rule holds.
+- `test/invite.test.js` (4): `/api/invite` answers 30 lookups per 10 minutes, then returns 429 with `Retry-After` until the next window; 10 lookups of codes that don't exist cut a client off, while real and drawn codes never count as misses; the rate counters hold only a keyed hash of the IP.
 - `test/intent.test.js` (3): edit distance, phrases mapped to commands, and typos read only when it is safe.
 - `test/server.test.js` (15): webhook signatures (valid, tampered, stale); redaction of phones, emails, names, codes, links and exchange names while Santa's number stays; the `web:` namespace can't reach a texted exchange; feedback hashing and the gated `/api/feedback`; the mirror showing only command words and placeholders, for new turns, for rows stored under older rules and for replies about people who stopped; the OPTIONS preflight on `/api/brain`.
 - `test/signup.test.js` (5): GROUP signs a person up once and `/api/signups` counts it, GROUP in a group signs nobody up, a setup carries on after GROUP, the mirror shows only the word GROUP, and web tester sign-ups don't count.

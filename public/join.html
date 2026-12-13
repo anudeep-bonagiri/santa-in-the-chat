@@ -32,7 +32,7 @@
   h1 { font-weight:900; font-size:clamp(36px, 9vw, 52px); line-height:.98; letter-spacing:-.04em; margin:0 0 var(--gap-lede); }
   .details { color:#fff; font-weight:700; font-size:20px; line-height:1.35; max-width:none; margin:0 auto; text-wrap:balance; }
   .count { font-size:15px; margin:4px auto 0; }
-  .details:not([hidden]) ~ .code { margin-top:var(--gap-lede); }
+  .details:not([hidden]) ~ .code, .count:not([hidden]) ~ .code { margin-top:var(--gap-lede); }
   .gone { color:#fff; font-weight:700; font-size:20px; line-height:1.35; margin:24px auto 0; }
   .code:empty, [hidden] { display:none !important; }
   .code { display:inline-block; font:600 20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background:#0A84FF; color:#fff; padding:8px 16px; border-radius:18px; border-bottom-right-radius:5px; }
@@ -122,7 +122,11 @@ if (!touch && code) {
 fetch("/api/health").then((r) => r.json()).then((h) => { if (h.number) setNumber(h.number); }).catch(() => {});
 // Group name, budget and date for a live invite. A dead code swaps the button for a note.
 // If the lookup itself fails, the page stays as it is and the button still works.
-fetch("/api/invite?code=" + encodeURIComponent(code)).then((r) => (r.ok ? r.json() : null)).then((inv) => {
+// When rate limited (429), a short note says so; the button still works.
+fetch("/api/invite?code=" + encodeURIComponent(code)).then((r) => {
+  if (r.status === 429) { $("count").textContent = "Too many lookups from this network, so the details are hidden for a few minutes. Tapping to join still works."; $("count").hidden = false; }
+  return r.ok ? r.json() : null;
+}).then((inv) => {
   if (!inv) return;
   if (!inv.ok) {
     for (const id of ["join", "hint", "qrbox"]) $(id).hidden = true;
