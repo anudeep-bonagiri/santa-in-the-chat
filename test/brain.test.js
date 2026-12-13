@@ -45,7 +45,7 @@ test("full exchange: setup, join, draw, ask, answer, wish, bought, remind", asyn
   assert.match(textOf(out), /What should we call it/);
   out = await send(st, "+1A", "Bonagiri Family");
   assert.match(textOf(out), /budget/i);
-  out = await send(st, "+1A", "seven");
+  out = await send(st, "+1A", "cheap");
   assert.match(textOf(out), /number/);
   out = await send(st, "+1A", "$30");
   out = await send(st, "+1A", "dec 24");
@@ -479,4 +479,49 @@ test("an unmatched question from someone with a giftee is offered to the giftee,
   out = await send(st, "+1B", "yes");
   assert.ok(!out.some((o) => o.to === giftee), "a later yes sends nothing");
   assert.equal((await st.getUser("+1B")).pendingAsk, undefined);
+});
+
+test("budgets in words and dates in plain English", () => {
+  for (const [t, n] of [["thirty", 30], ["$30", 30], ["30 dollars", 30], ["twenty-five", 25], ["about twenty five bucks", 25], ["a hundred", 100], ["1,000", 1000], ["$30.50", 31]]) assert.equal(parseBudget(t), n, t);
+  for (const t of ["cheap", "none", "", "$0", "20000"]) assert.equal(parseBudget(t), null, t);
+  // NOW is Sat Dec 12 2026.
+  const iso = (t) => { const d = parseDate(t, NOW); return d && !d.past ? d.iso : d; };
+  assert.equal(iso("christmas eve"), "2026-12-24");
+  assert.equal(iso("Christmas"), "2026-12-25");
+  assert.equal(iso("new year’s eve"), "2026-12-31");
+  assert.equal(iso("tomorrow"), "2026-12-13");
+  assert.equal(iso("next friday"), "2026-12-18");
+  assert.equal(iso("friday"), "2026-12-18");
+  assert.equal(iso("next saturday"), "2026-12-19");
+  assert.equal(iso("12/24"), "2026-12-24");
+  assert.equal(iso("12/24/26"), "2026-12-24");
+  assert.equal(iso("24th of December"), "2026-12-24");
+  assert.equal(parseDate("tomorrow", NOW).label, "Sun Dec 13");
+  // Late evening in the US is already the next day in UTC: "tomorrow" still means the US tomorrow.
+  assert.equal(parseDate("tomorrow", new Date("2026-12-13T03:00:00Z")).iso, "2026-12-13");
+  // Past dates are flagged, not rolled to next year. Early next year still counts as coming up.
+  assert.deepEqual(parseDate("Dec 5", NOW), { iso: "2026-12-05", label: "Dec 5", past: true });
+  assert.equal(parseDate("12/24/2025", NOW).past, true);
+  assert.equal(iso("Jan 2"), "2027-01-02");
+  assert.equal(parseDate("Feb 30", NOW), null);
+});
+
+test("a past swap date asks again, in setup and with DATE", async () => {
+  const st = memoryStore();
+  await send(st, "+1A", "new"); await send(st, "+1A", "Roommates");
+  let out = await send(st, "+1A", "thirty");
+  assert.match(out[0].text, /When do you swap gifts/);
+  out = await send(st, "+1A", "dec 5");
+  assert.equal(out[0].text, "Dec 5 has already passed. When do you swap gifts? (like Dec 24 or 12/24, or SKIP)");
+  out = await send(st, "+1A", "next friday");
+  assert.match(out[0].text, /your name/);
+  out = await send(st, "+1A", "Anu");
+  assert.match(out[0].text, /"Roommates" is ready \(\$30, Fri Dec 18\)/);
+  out = await send(st, "+1A", "date 12/1");
+  assert.equal(out[0].text, "Dec 1 has already passed. Send DATE and a day that's coming up, like DATE Dec 24.");
+  out = await send(st, "+1A", "date christmas eve");
+  assert.equal(out[0].text, "Gift swap set for Thu Dec 24.");
+  out = await send(st, "+1A", "budget forty dollars");
+  assert.equal(out[0].text, "Budget set to $40.");
+  assert.equal(mirrorOut("Dec 1 has already passed. Send DATE and a day that's coming up, like DATE Dec 24."), "Dec 1 has already passed. Send DATE and a day that's coming up, like DATE Dec 24.");
 });
