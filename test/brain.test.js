@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handle, drawNames, parseDate, parseBudget, normalizeCode } from "../lib/brain.js";
+import { mirrorOut } from "../lib/privacy.js";
 import { memoryStore } from "../lib/store.js";
 
 const NOW = new Date("2026-12-12T22:00:00Z");
@@ -338,4 +339,74 @@ test("REMIND counts only the people it actually texted", async () => {
   assert.deepEqual(out.map((o) => o.text), ["Nobody to nudge. 1 more hasn't bought but texted STOP, so I left them out."]);
   out = await send(st, "+1A", "who");
   assert.match(out[0].text, /Names are drawn\. 2 of 4 have bought their gift\./);
+});
+
+test("EXCLUDE test-runs a draw first and refuses a rule that would make DRAW impossible", async () => {
+  const st = memoryStore();
+  const code = await setUp(st, "+1A", "Anu", [["+1B", "Bo"], ["+1C", "Cy"]]);
+  // With 3 people, any pair kept apart leaves no draw.
+  let out = await send(st, "+1A", "exclude Bo and Cy");
+  assert.equal(out[0].text, "I can't add that one: with only 3 people, keeping any two apart leaves no way to draw. Get more people to join, or text EXCLUDE NONE to clear the others.");
+  assert.deepEqual((await st.getExchange(code)).exclusions, []);
+
+  await send(st, "+1D", "join " + code); await send(st, "+1D", "Di");
+  out = await send(st, "+1A", "exclude Bo and Cy");
+  assert.equal(out[0].text, "Got it: Bo and Cy won't draw each other.");
+  out = await send(st, "+1A", "exclude cy & bo");
+  assert.equal(out[0].text, "Cy and Bo are already kept apart.");
+  out = await send(st, "+1A", "exclude Bo and Di");
+  assert.equal(out[0].text, "Got it: Bo and Di won't draw each other.");
+  // Bo can now only draw Anu, and Anu can't be kept from Bo too.
+  out = await send(st, "+1A", "exclude Bo and Anu");
+  assert.equal(out[0].text, "I can't add that one: Bo would have nobody left to draw. Get more people to join, or text EXCLUDE NONE to clear the others.");
+  assert.equal((await st.getExchange(code)).exclusions.length, 2);
+
+  // Bare EXCLUDE lists the rules and the way out.
+  out = await send(st, "+1A", "exclude");
+  assert.equal(out[0].text, "Send EXCLUDE and two names, like EXCLUDE Sam and Alex. They won't draw each other.\nRight now: Bo and Cy; Bo and Di. EXCLUDE NONE clears them.");
+
+  // UNEXCLUDE a pair, UNEXCLUDE a person, EXCLUDE NONE.
+  out = await send(st, "+1A", "unexclude Bo and Cy");
+  assert.equal(out[0].text, "Okay, Bo and Cy can draw each other again.");
+  out = await send(st, "+1A", "unexclude Cy");
+  assert.equal(out[0].text, "Cy wasn't kept apart from anyone.");
+  await send(st, "+1A", "exclude Cy and Di");
+  out = await send(st, "+1A", "unexclude Di");
+  assert.equal(out[0].text, "Okay, Di can draw anyone again.");
+  assert.deepEqual((await st.getExchange(code)).exclusions, []);
+  await send(st, "+1A", "exclude Bo and Cy");
+  out = await send(st, "+1A", "EXCLUDE NONE");
+  assert.equal(out[0].text, "Cleared all exclusions. Anyone can draw anyone now.");
+  out = await send(st, "+1A", "exclude none");
+  assert.equal(out[0].text, "There are no exclusions to clear. Anyone can draw anyone.");
+  out = await send(st, "+1B", "exclude none");
+  assert.match(out[0].text, /^Only the organizer/);
+});
+
+test("DRAW with impossible exclusions after a STOP explains why and how to fix it", async () => {
+  const st = memoryStore();
+  await setUp(st, "+1A", "Anu", [["+1B", "Bo"], ["+1C", "Cy"], ["+1D", "Di"]]);
+  await send(st, "+1A", "exclude Bo and Cy");
+  await send(st, "+1D", "STOP");
+  const out = await send(st, "+1A", "draw");
+  assert.equal(out[0].text, "Those exclusions make a fair draw impossible right now: with only 3 people, keeping any two apart leaves no way to draw. Text EXCLUDE NONE to clear them, UNEXCLUDE and a name to free one person up, or get more people to join.");
+  assert.equal(mirrorOut(out[0].text), "Those exclusions make a fair draw impossible right now. Text EXCLUDE NONE to clear them, UNEXCLUDE and a name to free one person up, or get more people to join.");
+});
+
+test("drawNames finds a valid draw when one exists, and says null fast when none does", () => {
+  // Everyone is kept apart except neighbours on the ring a-b-c-d-e-a, so only the two ring directions are valid.
+  const hs = ["a", "b", "c", "d", "e"];
+  const allowed = new Set(["a>b", "b>c", "c>d", "d>e", "e>a"]);
+  const ex = [];
+  for (const g of hs) for (const r of hs) if (g < r && !allowed.has(`${g}>${r}`) && !allowed.has(`${r}>${g}`)) ex.push([g, r]);
+  for (let i = 0; i < 20; i++) {
+    const m = drawNames(hs, ex, seeded(i + 3));
+    assert.ok(m);
+    for (const g of hs) assert.ok(m[g] !== g && !ex.some(([x, y]) => (x === g && y === m[g]) || (y === g && x === m[g])));
+  }
+  // 30 people where one person is kept from everyone: no draw, and no exponential search.
+  const big = Array.from({ length: 30 }, (_, i) => "p" + i);
+  const t0 = Date.now();
+  assert.equal(drawNames(big, big.slice(1).map((h) => ["p0", h]), seeded(1)), null);
+  assert.ok(Date.now() - t0 < 500);
 });
