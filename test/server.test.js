@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { verifyWebhook } from "../lib/linq.js";
-import { redact, hashHandle } from "../lib/privacy.js";
+import { redact, hashHandle, mirrorIn, mirrorOut } from "../lib/privacy.js";
 import { memoryStore, nsStore } from "../lib/store.js";
 import { handle } from "../lib/brain.js";
 import { secret, sign, postInbound } from "./linq-fake.js";
@@ -177,5 +177,63 @@ test("api/turns re-redacts rows stored before the code rule existed", async () =
   await store.addTurn({ source: "linq", dir: "out", kind: "direct", text: 'Found "Office Elves" 🎄 What name should your Secret Santa see? Or tap https://santa-in-the-chat.vercel.app/j/STAR-6182' });
   const turns = (await (await GET()).json()).turns.slice(-2);
   assert.equal(turns[0].text, "JOIN [code]");
-  assert.equal(turns[1].text, 'Found "[group]" 🎄 What name should your Secret Santa see? Or tap https://santa-in-the-chat.vercel.app/j/[code]');
+  assert.equal(turns[1].text, 'Found "[group]" 🎄 What name should your Secret Santa see?');
+});
+
+test("redact matches names case-insensitively with Unicode boundaries", () => {
+  assert.equal(redact("sam", ["Sam"]), "[name]");
+  assert.equal(redact("ÉMILE and josé", ["Émile", "José"]), "[name] and [name]");
+  assert.equal(redact("Samantha", ["Sam"]), "Samantha");
+});
+
+test("mirror: inbound shows only command words, never free text", () => {
+  assert.equal(mirrorIn("ANSWER 4512 Oak Hollow Dr, San Antonio TX 78249"), "ANSWER [reply]");
+  assert.equal(mirrorIn("ask what's your shoe size?"), "ASK [question]");
+  assert.equal(mirrorIn("WISH fuzzy socks, 4512 Oak Hollow Dr"), "WISH [wishlist]");
+  assert.equal(mirrorIn("JOIN ELF-1234"), "JOIN [code]");
+  assert.equal(mirrorIn("ELF 1234"), "[code]");
+  for (const name of ["Émile", "josé", "sam", "Émile Test", "4512 Oak Hollow Dr"]) assert.equal(mirrorIn(name), "[reply]");
+  assert.equal(mirrorIn("STOP"), "STOP");
+  assert.equal(mirrorIn("FEEDBACK [note]"), "FEEDBACK [note]");
+  assert.equal(mirrorIn(mirrorIn("ANSWER my address")), "ANSWER [reply]");
+});
+
+test("mirror: Santa's relays of questions, answers, wishlists and names become placeholders", () => {
+  const cases = [
+    ['🎅 Your Secret Santa in "Office Elves" asks:\n"what is your home address?"\nText ANSWER and your reply. I\'ll pass it back without telling you who asked.', /address|Office/],
+    ['🎁 Émile answered:\n"4512 Oak Hollow Dr, San Antonio TX 78249"', /Oak|Émile|78249/],
+    ["🎁 Your giftee josé updated their wishlist: socks to 4512 Oak Hollow Dr", /josé|Oak/],
+    ["🤫 Lopez Cousins: you're Secret Santa for Émile.\nBudget $30, swap Thu Dec 24.\nTheir wishlist: a red scarf", /Lopez|Émile|scarf/],
+    ['"Lopez Cousins" ($30): 3 in (Émile, josé, sam).\nNeed 0 more to draw.', /Lopez|Émile|josé|sam/],
+    ["Your wishlist: 4512 Oak Hollow Dr\nSend WISH and new ideas to replace it.", /Oak/],
+    ["Sent to sam anonymously. I'll text you their answer.", /sam /],
+    ['🎄 "Lopez Cousins" is ready ($30, Thu Dec 24). You\'re in as Émile.\nForward the next message to your group.', /Lopez|Émile/],
+    ["something Santa never says, with Émile", /Émile/],
+  ];
+  for (const [text, leak] of cases) {
+    const shown = mirrorOut(text);
+    assert.doesNotMatch(shown, leak, shown);
+    assert.equal(mirrorOut(shown), shown, "idempotent: " + shown);
+  }
+  assert.equal(mirrorOut('🎁 Émile answered:\n"4512 Oak Hollow Dr"'), '🎁 [name] answered:\n"[answer]"');
+  assert.equal(mirrorOut("Budget set to $30."), "Budget set to $30.");
+  assert.equal(mirrorOut("something Santa never says"), "[reply]");
+});
+
+test("api/turns hides free text in old stored rows and in a live name step", async () => {
+  delete process.env.DATABASE_URL;
+  const { getStore } = await import("../lib/runtime.js");
+  const { GET } = await import("../api/turns.js");
+  const store = await getStore();
+  await store.addTurn({ source: "linq", dir: "in", kind: "direct", text: "ANSWER 4512 Oak Hollow Dr, San Antonio TX 78249" });
+  await store.addTurn({ source: "linq", dir: "out", kind: "direct", text: '🎁 josé answered:\n"4512 Oak Hollow Dr"' });
+  let shown = JSON.stringify(await (await GET()).json());
+  assert.doesNotMatch(shown, /Oak|78249|josé/);
+  assert.match(shown, /ANSWER \[reply\]/);
+  const me = "+13105550177";
+  for (const t of ["new", "Émile Family", "none", "skip", "Émile"]) assert.equal((await viaWebhook(t, me)).status, 200);
+  shown = JSON.stringify(await (await GET()).json());
+  const raw = JSON.stringify(await store.recentTurns(20, "linq"));
+  assert.doesNotMatch(shown, /Émile|mile|Oak/);
+  assert.doesNotMatch(raw, /Émile|mile/);
 });

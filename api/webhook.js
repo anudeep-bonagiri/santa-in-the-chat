@@ -1,6 +1,6 @@
 import { handle } from "../lib/brain.js";
 import { verifyWebhook, deliver } from "../lib/linq.js";
-import { redact, pingUser } from "../lib/privacy.js";
+import { mirrorIn, mirrorOut, pingUser } from "../lib/privacy.js";
 import { getStore, ctx, json } from "../lib/runtime.js";
 
 export const maxDuration = 60;
@@ -55,22 +55,14 @@ export async function POST(request) {
   const results = await deliver(actions, inbound);
   if (inbound.isGroup && actions.length) telemetry = pingUser(inbound.from);
 
-  // Redacted mirror for judges: phone numbers, emails and member names removed.
-  // Feedback notes are for the team only, so the public mirror shows a placeholder instead.
-  // Group chatter Santa stayed quiet on is never mirrored: it's a private conversation.
+  // Public mirror for judges: inbound shows only the command word, Santa's replies only their fixed wording.
+  // Feedback notes always show as a placeholder. Group chatter Santa stayed quiet on is never mirrored.
   if (!inbound.isGroup || actions.length) {
-    const user = await store.getUser(inbound.from);
-    const ex = user && user.current ? await store.getExchange(user.current) : null;
-    const chatEx = inbound.isGroup ? await store.getExchangeByChat(inbound.chatId) : null;
-    // Full and first names, since group replies list first names.
-    const names = [...new Set([ex, chatEx].filter(Boolean).flatMap((e) => e.members.flatMap((m) => [m.name, m.name.split(" ")[0]])))];
-    // The exchange name, including one just typed during NEW setup, shows as [group].
-    const groups = [ex && ex.name, chatEx && chatEx.name, user && user.draft && user.draft.name];
     const kind = inbound.isGroup ? "group" : "direct";
-    const inText = actions.some((a) => a.feedback) ? "FEEDBACK [note]" : redact(inbound.text, names, { groups });
+    const inText = actions.some((a) => a.feedback) ? "FEEDBACK [note]" : mirrorIn(inbound.text);
     await store.addTurn({ source: "linq", dir: "in", kind, text: inText });
     for (const a of actions.filter((x) => x.to === inbound.from || (!x.to && x.chatId === inbound.chatId))) {
-      await store.addTurn({ source: "linq", dir: "out", kind, text: redact(a.text, names, { groups, quoted: true }) });
+      await store.addTurn({ source: "linq", dir: "out", kind, text: mirrorOut(a.text) });
     }
   }
   await telemetry;

@@ -1,6 +1,6 @@
 import { handle } from "../lib/brain.js";
 import { nsStore } from "../lib/store.js";
-import { redact } from "../lib/privacy.js";
+import { mirrorIn, mirrorOut } from "../lib/privacy.js";
 import { getStore, ctx, json } from "../lib/runtime.js";
 
 // Web tester for judges without an iPhone. Same brain, separate namespace, nothing is texted.
@@ -21,7 +21,7 @@ export async function POST(request) {
   const replies = actions.map((a) => ({ to: a.to ? label(a.to) : "group", text: a.text, effect: a.effect ? a.effect.name : null }));
 
   // Feedback notes save through nsStore with a "web:" handle; the public mirror only shows a placeholder.
-  await store.addTurn({ source: "web", dir: "in", kind: "web", text: actions.some((a) => a.feedback) ? "FEEDBACK [note]" : redact(text) });
-  for (const r of replies.filter((r) => r.to === persona)) await store.addTurn({ source: "web", dir: "out", kind: "web", text: redact(r.text, [], { quoted: true }) });
+  await store.addTurn({ source: "web", dir: "in", kind: "web", text: actions.some((a) => a.feedback) ? "FEEDBACK [note]" : mirrorIn(text) });
+  for (const r of replies.filter((r) => r.to === persona)) await store.addTurn({ source: "web", dir: "out", kind: "web", text: mirrorOut(r.text) });
   return json({ ok: true, as: persona, ms: Date.now() - t0, replies });
 }
