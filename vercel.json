@@ -1,5 +1,8 @@
 {
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/j/:code", "destination": "/join.html" }],
+  "rewrites": [
+    { "source": "/j/:code", "destination": "/join.html" },
+    { "source": "/group", "destination": "/group.html" }
+  ],
   "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }]
 }

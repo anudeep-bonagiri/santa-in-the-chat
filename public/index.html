@@ -146,6 +146,8 @@
   .steps p { margin:0; color:var(--muted); font-size:16px; }
   .steps b, .note b { color:var(--ink); }
   .note { margin:44px 0 0; max-width:62ch; color:var(--muted); }
+  .note + .note { margin-top:10px; }
+  .note a { color:var(--berry); font-weight:700; }
 
   .try { background:var(--tint); }
   .bar { display:flex; gap:12px; align-items:center; margin-bottom:32px; flex-wrap:wrap; }
@@ -394,6 +396,7 @@
     <li><div class="b me">ASK what size?</div><p>Santa passes your question along without your name. <b>BOUGHT</b> and <b>REMIND</b> keep everyone on track.</p></li>
   </ol>
   <p class="note"><b>Already have a family group chat?</b> Add Santa's number to it and say "start a secret santa". Santa posts the code there and keeps the draw private.</p>
+  <p class="note">Want Santa in your family group chat? <a href="/group">Sign up for 99 cents a group.</a></p>
 </section>
 
 <section class="try" id="try">
@@ -418,6 +421,7 @@
 
 <footer class="wrap">
   <p>Built for Merry Shipmas 2026, Linq challenge "One Text Away". Your number stays on our server. We never show it, sell it, or text you unless you text first. Text STOP to quit.</p>
+  <p class="links"><a href="/group">Santa in your group chat</a></p>
 </footer>
 
 <script>
