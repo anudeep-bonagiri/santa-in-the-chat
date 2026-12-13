@@ -1,6 +1,6 @@
 import { handle } from "../lib/brain.js";
 import { verifyWebhook, deliver } from "../lib/linq.js";
-import { mirrorIn, mirrorOut, pingUser } from "../lib/privacy.js";
+import { mirrorIn, mirrorOut, pingUser, redact } from "../lib/privacy.js";
 import { getStore, ctx, json } from "../lib/runtime.js";
 
 export const maxDuration = 60;
@@ -35,9 +35,6 @@ export async function POST(request) {
   if (d.direction && d.direction !== "inbound") return json({ ok: true, ignored: "outbound" });
   if (d.sender_handle && d.sender_handle.is_me) return json({ ok: true, ignored: "echo" });
 
-  const store = await getStore();
-  if (!(await store.firstSeen(evt.event_id || request.headers.get("webhook-id")))) return json({ ok: true, duplicate: true });
-
   const { text, mentioned } = readParts(d.parts);
   const inbound = {
     from: d.sender_handle && d.sender_handle.handle,
@@ -49,22 +46,38 @@ export async function POST(request) {
   if (!inbound.from || !inbound.text) return json({ ok: true, ignored: "no text" });
 
   const t0 = Date.now();
-  // Santa sees every message in a group. Only people who actually talk to Santa count as users.
-  let telemetry = inbound.isGroup ? null : pingUser(inbound.from);
-  const actions = await handle(store, inbound, ctx());
-  const results = await deliver(actions, inbound);
-  if (inbound.isGroup && actions.length) telemetry = pingUser(inbound.from);
+  const eventId = evt.event_id || request.headers.get("webhook-id");
+  // Every database step runs before any text goes out. If one fails, the event is un-marked and Linq
+  // gets a 500, so its retry is handled again instead of being dropped as a duplicate.
+  let store = null, marked = false, actions;
+  try {
+    store = await getStore();
+    if (!(await store.firstSeen(eventId))) return json({ ok: true, duplicate: true });
+    marked = true;
+    actions = await handle(store, inbound, ctx());
 
-  // Public mirror for judges: inbound shows only the command word, Santa's replies only their fixed wording.
-  // Feedback notes always show as a placeholder. Group chatter Santa stayed quiet on is never mirrored.
-  if (!inbound.isGroup || actions.length) {
-    const kind = inbound.isGroup ? "group" : "direct";
-    const inText = actions.some((a) => a.feedback) ? "FEEDBACK [note]" : mirrorIn(inbound.text);
-    await store.addTurn({ source: "linq", dir: "in", kind, text: inText });
-    for (const a of actions.filter((x) => x.to === inbound.from || (!x.to && x.chatId === inbound.chatId))) {
-      await store.addTurn({ source: "linq", dir: "out", kind, text: mirrorOut(a.text) });
+    // Public mirror for judges: inbound shows only the command word, Santa's replies only their fixed wording.
+    // Feedback notes always show as a placeholder. Group chatter Santa stayed quiet on is never mirrored.
+    if (!inbound.isGroup || actions.length) {
+      const kind = inbound.isGroup ? "group" : "direct";
+      const inText = actions.some((a) => a.feedback) ? "FEEDBACK [note]" : mirrorIn(inbound.text);
+      await store.addTurn({ source: "linq", dir: "in", kind, text: inText });
+      for (const a of actions.filter((x) => x.to === inbound.from || (!x.to && x.chatId === inbound.chatId))) {
+        await store.addTurn({ source: "linq", dir: "out", kind, text: mirrorOut(a.text) });
+      }
     }
+  } catch (e) {
+    console.error("webhook failed, asking Linq to retry", JSON.stringify({ event: eventId, error: redact(String((e && e.message) || e)).slice(0, 300) }));
+    if (marked) {
+      try { await store.forgetSeen(eventId); } catch (e2) { console.error("webhook could not un-mark event", JSON.stringify({ event: eventId, error: redact(String((e2 && e2.message) || e2)).slice(0, 200) })); }
+    }
+    return json({ ok: false, error: "temporary error, please retry" }, 500);
   }
+
+  // Santa sees every message in a group. Only people who actually talk to Santa count as users.
+  const telemetry = !inbound.isGroup || actions.length ? pingUser(inbound.from) : null;
+  // Sends are never retried by a 500: some texts may already be out. Failed sends are logged in deliver.
+  const results = await deliver(actions, inbound);
   await telemetry;
   return json({ ok: true, sent: results.length, failed: results.filter((r) => !r.ok).length, ms: Date.now() - t0 });
 }
