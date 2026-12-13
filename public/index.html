@@ -572,8 +572,20 @@ function bubble(id, text, mine, effect) {
   th.scrollTop = th.scrollHeight;
   return b;
 }
+// On narrow screens the three phones are a swipe row. While "Play a full exchange" runs, slide the row
+// to whichever phone is getting the current text, so viewers see Mom get the anonymous question.
+let playing = false;
+const SWIPE_ROW = matchMedia("(max-width: 980px)");
+function showPhone(id) {
+  if (!playing || !SWIPE_ROW.matches) return;
+  const row = document.getElementById("tester"), col = document.getElementById("p-" + id)?.closest(".tcol");
+  if (!col) return;
+  const left = row.scrollLeft + col.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - col.offsetWidth) / 2;
+  row.scrollTo({ left, behavior: STILL ? "auto" : "smooth" });
+}
 async function send(id, text) {
   const mine = bubble(id, text, true);
+  showPhone(id);
   document.getElementById("status").textContent = "";
   const stop = typing(id);
   let r;
@@ -582,11 +594,14 @@ async function send(id, text) {
     const j = await r.json();
     await stop();
     if (!j.ok) throw new Error(j.error || "error");
+    let shown = id;
     for (const rep of j.replies) {
       const target = PEOPLE.find((p) => p.id === rep.to) ? rep.to : id;
       bubble(target, rep.text, false, rep.effect);
+      if (target !== id) shown = target;
       const m = rep.text.match(/JOIN ([A-Z]{3,5}-\d{4})/); if (m) { lastCode = m[1]; refreshChips(); }
     }
+    showPhone(shown);
     document.getElementById("status").textContent = "Santa replied in " + j.ms + " ms";
     loadLive();
     return j;
@@ -597,7 +612,7 @@ async function send(id, text) {
   }
 }
 document.getElementById("autoplay").onclick = async (ev) => {
-  const btn = ev.currentTarget; btn.disabled = true;
+  const btn = ev.currentTarget; btn.disabled = true; playing = true;
   try {
     resetSession();
     document.getElementById("tester").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -607,9 +622,9 @@ document.getElementById("autoplay").onclick = async (ev) => {
     for (const [p, t] of more) { await send(p, t); await wait(750); }
     for (const id of ["you", "sam"]) {
       const r = [...document.querySelectorAll("#p-" + id + " .b.ink")].pop();
-      if (r && /for Mom/.test(r.textContent)) { await wait(500); reveal(r); await wait(700); await send(id, "ASK what size gloves?"); await wait(700); await send("mom", "ANSWER medium, and I love green"); break; }
+      if (r && /for Mom/.test(r.textContent)) { showPhone(id); await wait(500); reveal(r); await wait(700); await send(id, "ASK what size gloves?"); await wait(2000); await send("mom", "ANSWER medium, and I love green"); break; }
     }
-  } finally { btn.disabled = false; }
+  } finally { btn.disabled = false; playing = false; }
 };
 function resetSession() { session = Math.random().toString(36).slice(2, 12); localStorage.setItem("sitc-session", session); lastCode = null; build(); }
 document.getElementById("reset").onclick = resetSession;
