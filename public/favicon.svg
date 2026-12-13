@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A5A8B1"/><stop offset="1" stop-color="#868991"/></linearGradient>
+    <clipPath id="round"><circle cx="20" cy="20" r="20"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="40" height="40" fill="url(#bg)"/>
+    <ellipse cx="20" cy="21.5" rx="9" ry="8.5" fill="#F4C3A0"/>
+    <path fill="#fff" stroke="#1A1720" stroke-opacity=".12" stroke-width=".6" d="M9.6 20.5C9 31 14 38 20 38s11-7 10.4-17.5c-1.6 4.2-5 6.3-10.4 6.3S11.2 24.7 9.6 20.5z"/>
+    <path fill="#fff" stroke="#1A1720" stroke-opacity=".16" stroke-width=".6" d="M20 25.4c-2.4-1.8-5.8-1.5-7 1 2.6 1.6 5.4 1 7-.2 1.6 1.2 4.4 1.8 7 .2-1.2-2.5-4.6-2.8-7-1z"/>
+    <circle cx="20" cy="23.6" r="1.8" fill="#E9798D"/>
+    <circle cx="14" cy="23" r="2.1" fill="#EE8C9E" opacity=".8"/>
+    <circle cx="26" cy="23" r="2.1" fill="#EE8C9E" opacity=".8"/>
+    <circle cx="16.3" cy="20.4" r="1.15" fill="#1A1720"/>
+    <circle cx="23.7" cy="20.4" r="1.15" fill="#1A1720"/>
+    <path fill="#C8173F" d="M9.4 16C9.6 8.8 14.2 4 20.6 4c6.2 0 10.6 4 12.2 11.5L30 16z"/>
+    <rect x="8" y="13.8" width="24" height="5" rx="2.5" fill="#fff"/>
+    <circle cx="31.4" cy="16.4" r="3.2" fill="#fff"/>
+  </g>
+</svg>
