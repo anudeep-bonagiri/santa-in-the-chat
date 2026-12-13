@@ -32,7 +32,7 @@
   :root {
     --berry:#C8173F; --berry-dark:#8E0F2C; --on-berry:#FFE3EA;
     --ink:#1A1720; --muted:#5E5A6B; --line:#ECEAF0; --page:#FFFFFF; --tint:#F4F4F6;
-    --blue:#0A84FF; --grey:#E9E9EB;
+    --blue:#0A84FF; --grey:#E9E9EB; --hint:#6E6E73;
     --sf:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   }
   * { box-sizing:border-box; }
@@ -89,7 +89,7 @@
   .thread { flex:1; overflow-y:auto; padding:10px 12px 14px; display:flex; flex-direction:column; }
   .thread > * { flex-shrink:0; }
   .compose { display:flex; gap:8px; align-items:center; padding:8px 12px 22px; }
-  .compose .field { flex:1; border:1px solid #D1D1D6; border-radius:999px; padding:7px 14px; font-size:15px; color:#8E8E93; }
+  .compose .field { flex:1; border:1px solid #D1D1D6; border-radius:999px; padding:7px 14px; font-size:15px; color:var(--hint); }
   .send { width:30px; height:30px; border-radius:50%; background:var(--blue); color:#fff; display:grid; place-items:center; flex:none; border:0; padding:0; cursor:pointer; }
 
   /* Bubbles */
@@ -97,7 +97,7 @@
   .b.me + .b.them, .b.them + .b.me { margin-top:10px; }
   .b.me { background:var(--blue); color:#fff; align-self:flex-end; border-bottom-right-radius:5px; }
   .b.them { background:var(--grey); color:#000; align-self:flex-start; border-bottom-left-radius:5px; }
-  .meta { font:11px/1.2 var(--sf); color:#8E8E93; margin:3px 4px 4px; }
+  .meta { font:11px/1.2 var(--sf); color:var(--hint); margin:3px 4px 4px; }
   .meta.r { align-self:flex-end; }
   /* Invisible ink: the words sit under drifting dust until you tap */
   .b.ink { position:relative; color:transparent; cursor:pointer; overflow:hidden; transition:color .9s ease .15s; }
@@ -163,17 +163,21 @@
   .tphone .screen { height:520px; border-radius:36px; }
   .tphone .contact { padding-top:16px; }
   .tphone .contact .av { width:38px; height:38px; font-size:15px; }
-  .chips { display:flex; gap:6px; padding:8px 28px 0 10px; overflow-x:auto; scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg, #000 82%, transparent); mask-image:linear-gradient(90deg, #000 82%, transparent); }
+  .chips { display:flex; gap:6px; padding:9px 28px 9px 10px; overflow-x:auto; scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg, #000 82%, transparent); mask-image:linear-gradient(90deg, #000 82%, transparent); }
   .chips::-webkit-scrollbar { display:none; }
-  .chips button { flex:none; border:1px solid #D1D1D6; background:#fff; color:var(--blue); border-radius:999px; padding:5px 11px; font:500 13px var(--sf); cursor:pointer; }
-  .tform { display:flex; gap:8px; align-items:center; padding:8px 10px 16px; }
+  .chips button { flex:none; position:relative; border:1px solid #D1D1D6; background:#fff; color:var(--blue); border-radius:999px; padding:5px 11px; font:500 13px var(--sf); cursor:pointer; }
+  /* 44 px tap targets without changing the look: an invisible hit area around each chip and send button */
+  .chips button::after { content:""; position:absolute; left:-3px; right:-3px; top:50%; height:44px; margin-top:-22px; }
+  .tform { display:flex; gap:8px; align-items:center; padding:2px 10px 16px; }
+  .tform .send { position:relative; }
+  .tform .send::after { content:""; position:absolute; left:-7px; right:-7px; top:-3px; bottom:-11px; }
   .tform input { flex:1; min-width:0; border:1px solid #D1D1D6; border-radius:999px; padding:7px 14px; font:15px var(--sf); color:#000; background:#fff; }
-  .tform input::placeholder { color:#8E8E93; }
+  .tform input::placeholder { color:var(--hint); }
   .swipe { display:none; }
-  .hint { margin:auto 8px 6px; text-align:center; color:#8E8E93; font:13px/1.4 var(--sf); }
+  .hint { margin:auto 8px 6px; text-align:center; color:var(--hint); font:13px/1.4 var(--sf); }
 
   .live { max-width:560px; background:var(--tint); border-radius:28px; padding:18px; display:flex; flex-direction:column; }
-  .live .who { font:11px var(--sf); color:#8E8E93; margin:8px 6px 2px; }
+  .live .who { font:11px var(--sf); color:var(--hint); margin:8px 6px 2px; }
   .live .who.r { align-self:flex-end; }
   .muted { color:var(--muted); font-size:15px; }
 
