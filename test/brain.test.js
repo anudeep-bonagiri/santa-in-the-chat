@@ -410,3 +410,73 @@ test("drawNames finds a valid draw when one exists, and says null fast when none
   assert.equal(drawNames(big, big.slice(1).map((h) => ["p0", h]), seeded(1)), null);
   assert.ok(Date.now() - t0 < 500);
 });
+
+test("plain-English phrases and typos: Santa says what it did", async () => {
+  const st = memoryStore();
+  const code = await setUp(st, "+1A", "Anu", [["+1B", "Bo"]]);
+  // A typo'd JOIN with a code joins.
+  let out = await send(st, "+1C", `joni ${code}`);
+  assert.match(out[0].text, /^Found "Fam"/);
+  await send(st, "+1C", "Cy");
+
+  // "got it" before the draw is just "okay".
+  out = await send(st, "+1B", "got it");
+  assert.equal(out[0].text, "🎄 Anytime! HELP shows everything I can do.");
+  out = await send(st, "+1B", "my wishlist is fuzzy socks, a mystery novel");
+  assert.equal(out[0].text, "Saved your wishlist 📝 Your Santa gets it the moment names are drawn.\nYour wishlist: fuzzy socks, a mystery novel");
+  assert.equal((await st.getExchange(code)).members.find((m) => m.handle === "+1B").wish, "fuzzy socks, a mystery novel");
+  out = await send(st, "+1B", "add matcha to my wishlist");
+  assert.match(out[0].text, /\nYour wishlist: fuzzy socks, a mystery novel, matcha$/);
+  out = await send(st, "+1A", "what's the budget?");
+  assert.equal(out[0].text, "The budget is $20 a gift.");
+
+  // "can I add grandma" explains how people join, with the invite to forward.
+  out = await send(st, "+1A", "can I add grandma?");
+  assert.equal(out[0].text, "I can't add people myself: Grandma joins by texting me from their own phone. Forward them the next message.");
+  assert.match(out[1].text, new RegExp(`^Join our Secret Santa "Fam".*JOIN ${code}.*santa\\.example/j/${code}`));
+
+  out = await send(st, "+1A", "draww");
+  assert.ok(out.some((o) => /Names drawn for 3 people!/.test(o.text)));
+
+  out = await send(st, "+1B", "hi santa, who am I buying for?");
+  assert.match(out[0].text, /you're Secret Santa for/);
+  assert.equal(out[0].effect.name, "invisible");
+  out = await send(st, "+1B", "who's my secret santa?");
+  assert.equal(out[0].text, "That's the one secret I keep 🤫 You'll find out at the swap.");
+
+  out = await send(st, "+1B", "I bought it!");
+  assert.match(out[0].text, /^Nice 🎁 Marked as bought\. 1 of 3 gifts are ready\.\nNot bought yet\? Text NOT BOUGHT\./);
+  out = await send(st, "+1B", "not bought");
+  assert.equal(out[0].text, "Okay, marked as not bought yet. Text BOUGHT once it is.");
+  assert.equal(((await st.getExchange(code)).bought || {})["+1B"], undefined);
+  out = await send(st, "+1B", "got it");
+  assert.match(out[0].text, /^Nice 🎁 Marked as bought\./, "after the draw, got it marks the gift");
+});
+
+test("an unmatched question from someone with a giftee is offered to the giftee, sent only on YES", async () => {
+  const st = memoryStore();
+  const code = await setUp(st, "+1A", "Anu", [["+1B", "Bo"], ["+1C", "Cy"]]);
+  // Before the draw a question gets the usual nudge, not an offer.
+  let out = await send(st, "+1B", "what should I get?");
+  assert.doesNotMatch(out[0].text, /Reply YES/);
+  await send(st, "+1A", "draw");
+  const giftee = (await st.getExchange(code)).assign["+1B"];
+
+  out = await send(st, "+1B", "what should I get her? she likes gardening");
+  assert.deepEqual(out.map((o) => [o.to, o.text]), [["+1B", "Want me to ask your giftee that, without your name? Reply YES."]]);
+  out = await send(st, "+1B", "yes");
+  const q = out.find((o) => o.to === giftee);
+  assert.equal(q.text, `🎅 Your Secret Santa in "Fam" asks:\n"what should I get her? she likes gardening"\nText ANSWER and your reply. I'll pass it back without telling you who asked.`);
+  assert.match(out.find((o) => o.to === "+1B").text, /anonymously/);
+
+  // NO drops it, and anything else moves on without sending.
+  await send(st, "+1B", "does she like tea?");
+  out = await send(st, "+1B", "no");
+  assert.deepEqual(out.map((o) => o.text), ["Okay, I won't send it. Text ASK and a question anytime."]);
+  await send(st, "+1B", "is he tall?");
+  out = await send(st, "+1B", "help");
+  assert.match(out[0].text, /^Here's what I can do:/);
+  out = await send(st, "+1B", "yes");
+  assert.ok(!out.some((o) => o.to === giftee), "a later yes sends nothing");
+  assert.equal((await st.getUser("+1B")).pendingAsk, undefined);
+});
