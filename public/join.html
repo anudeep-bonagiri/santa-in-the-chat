@@ -98,9 +98,24 @@ function setNumber(raw) {
   $("hint").textContent = "This opens Messages with JOIN " + code + " to " + pretty + ". Hit send, then tell Santa your name.";
 }
 setNumber();
-if (!/iPhone|iPad|Android/i.test(navigator.userAgent)) {
-  $("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=0&data=" + encodeURIComponent(location.href);
-  $("qrbox").style.display = "block";
+// Laptops get a QR code to scan with a phone. It is drawn here from the vendored MIT encoder, so the
+// join link never goes to a third party. Touch devices skip it, including iPads that report a Mac user agent.
+const touch = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+if (!touch && code) {
+  const lib = document.createElement("script");
+  lib.src = "/vendor/qrcode.js";
+  lib.onload = () => {
+    const q = qrcode(0, "M");
+    q.addData(location.origin + "/j/" + code);
+    q.make();
+    const n = q.getModuleCount();
+    let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + c + " " + r + "h1v1h-1z";
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + " " + n + '" shape-rendering="crispEdges"><path fill="#000" d="' + d + '"/></svg>';
+    $("qr").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    $("qrbox").style.display = "block";
+  };
+  document.head.append(lib);
 }
 fetch("/api/health").then((r) => r.json()).then((h) => { if (h.number) setNumber(h.number); }).catch(() => {});
 // Group name, budget and date for a live invite. A dead code swaps the button for a note.
