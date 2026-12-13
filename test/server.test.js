@@ -253,3 +253,20 @@ test("mirror: replies about people who texted STOP never show names", () => {
     assert.equal(mirrorOut(shown), shown, "idempotent: " + shown);
   }
 });
+
+test("api/brain answers an OPTIONS preflight with 204 and the same CORS headers as POST", async () => {
+  delete process.env.DATABASE_URL;
+  const { OPTIONS, POST } = await import("../api/brain.js");
+  const pre = await OPTIONS(new Request("https://x/api/brain", { method: "OPTIONS" }));
+  assert.equal(pre.status, 204);
+  assert.equal(await pre.text(), "");
+  const post = await POST(new Request("https://x/api/brain", { method: "POST", body: JSON.stringify({ session: "cors1", text: "HELP" }) }));
+  assert.equal(post.status, 200);
+  for (const h of ["Access-Control-Allow-Origin", "Access-Control-Allow-Methods", "Access-Control-Allow-Headers"]) {
+    assert.ok(pre.headers.get(h), h);
+    assert.equal(pre.headers.get(h), post.headers.get(h), h);
+  }
+  assert.equal(pre.headers.get("Access-Control-Allow-Origin"), "*");
+  assert.match(pre.headers.get("Access-Control-Allow-Methods"), /POST/);
+  assert.match(pre.headers.get("Access-Control-Allow-Headers"), /Content-Type/);
+});

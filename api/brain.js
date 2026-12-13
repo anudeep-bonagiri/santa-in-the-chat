@@ -1,7 +1,10 @@
 import { handle } from "../lib/brain.js";
 import { nsStore } from "../lib/store.js";
 import { mirrorIn, mirrorOut } from "../lib/privacy.js";
-import { getStore, ctx, json } from "../lib/runtime.js";
+import { getStore, ctx, json, preflight } from "../lib/runtime.js";
+
+// CORS preflight for the web tester when it's called from another origin.
+export function OPTIONS() { return preflight(); }
 
 // Web tester for judges without an iPhone. Same brain, separate namespace, nothing is texted.
 // Body: { session: "abc123", as: "you" | "mom" | "sam" | any short id, text: "START" }
