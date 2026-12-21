@@ -2,20 +2,21 @@
 """Draws public/santa-contact.png, Santa's iMessage contact photo.
 
 512x512, opaque, full bleed (iMessage crops it to a circle): a vertical gradient from coral at the
-top to deep red-orange at the bottom, with the Santa emoji centered at about 47% of the width.
+top to deep red-orange at the bottom, with the Apple-style Santa face emoji (the one iPhones show)
+centered at about 40% of the width, matching the reference screenshot.
 
 Run from the repo root:  python3 scripts/make-santa-contact-image.py [output.png]
-Needs Pillow and the Noto Color Emoji font (fonts-noto-color-emoji on Debian/Ubuntu).
+Needs Pillow. The emoji comes from scripts/santa-emoji-apple.png (64x64, from emoji-datasource-apple).
 """
+import os
 import sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageFilter
 
 SIZE = 512
 TOP = (0xF0, 0x88, 0x6D)      # salmon / coral
 BOTTOM = (0xA6, 0x33, 0x1C)   # deep red-orange
-EMOJI = "\U0001F385"          # 🎅
-EMOJI_WIDTH = 0.47            # share of the circle's width
-FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+EMOJI_WIDTH = 0.40            # share of the circle's width
+EMOJI_PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "santa-emoji-apple.png")
 OUT = sys.argv[1] if len(sys.argv) > 1 else "public/santa-contact.png"
 
 
@@ -31,14 +32,16 @@ def gradient():
 
 
 def emoji():
-    # Noto Color Emoji is a bitmap font: it only renders at size 109 (136x128 glyphs).
-    font = ImageFont.truetype(FONT, 109)
-    glyph = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
-    ImageDraw.Draw(glyph).text((100, 100), EMOJI, font=font, embedded_color=True, anchor="mm")
+    glyph = Image.open(EMOJI_PNG).convert("RGBA")
     glyph = glyph.crop(glyph.getbbox())
     w = round(SIZE * EMOJI_WIDTH)
     h = round(glyph.height * w / glyph.width)
-    return glyph.resize((w, h), Image.LANCZOS)
+    glyph = glyph.resize((w, h), Image.LANCZOS)
+    # Light unsharp mask to offset the softness of upscaling a 64px source.
+    rgb = glyph.convert("RGB").filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))
+    out = rgb.convert("RGBA")
+    out.putalpha(glyph.getchannel("A"))
+    return out
 
 
 def main():
