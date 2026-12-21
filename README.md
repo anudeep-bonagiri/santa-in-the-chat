@@ -90,6 +90,15 @@ All messaging goes through the Linq Partner API v3 (`https://api.linqapp.com/api
 - **Effects.** Invisible ink on the giftee text at the draw and on GIFTEE. Fireworks on the organizer's draw confirmation. Sparkles when an exchange is created, confetti on BOUGHT, a celebration in the group when names are drawn, and a gentle bubble on a group nudge.
 - **First contact.** Santa never texts a group member privately before they have texted Santa, because the Linq sandbox rejects that (Error 2008). Group members join by texting in, which opens the 1:1. Linq's first-message rule (no link, no effect) applies to `POST /chats`, which creates a chat. Santa never calls it, so the group start post keeps its link and its effect.
 
+## Contact card (Santa name and photo)
+
+Santa's line has an iMessage contact card: the name **Santa** and a 🎅 photo on a coral circle (`public/santa-contact.png`, drawn by `scripts/make-santa-contact-image.py`). This is Linq's Contact Card feature, built on iMessage Name and Photo Sharing, not a vCard attachment.
+
+- **One-time setup.** Deploy first, so `https://<site>/santa-contact.png` is reachable: Linq fetches the photo from that URL. Then run `node scripts/setup-contact-card.mjs` with `LINQ_API_KEY` and `LINQ_NUMBER` set (or set the card in the Linq dashboard). The photo URL is `SANTA_CONTACT_IMAGE_URL`, or `SITE_URL` + `/santa-contact.png`, defaulting to `https://santa-in-the-chat.vercel.app/santa-contact.png`. The script reads the current card, creates it if there is none and updates the name and photo if there is one, and skips the write if it already matches (Linq allows 3 creates or updates per 10 minutes). `--dry-run` prints the requests without calling Linq. It never prints the API key. Contact cards work on iMessage lines only.
+- **Sharing.** After Santa's replies to a 1:1 text have been delivered, the webhook calls `POST /chats/{chat_id}/share_contact_card` for that chat, at most once every 24 hours per chat, as Linq recommends. It never shares in a group chat, in a chat Santa sent nothing to in that turn, or right after STOP. The last share time is kept per chat id in `santa_users` under a `card:` key, so there is no new table and no phone number is stored. A failed share is logged with its status and Linq error code only and never affects the reply. Success, a 429 and other 4xx answers (such as 404, code 2012, when no card is set up yet) count as the day's attempt, so a missing card costs one call per chat per day. A timeout or 5xx is tried again on the next message.
+- **What people see.** iMessage shows its own prompt to share or save the name "Santa" with the photo. iOS decides whether and when to show it, Linq does not report whether it was accepted, and it can't rename a contact the person already saved under another name.
+- **Kill switch.** Set `SANTA_CONTACT_CARD=off` to stop sharing. It is on by default.
+
 ## Privacy
 
 - **Nobody sees the pairings.** The draw runs on the server and each person gets only their own giftee, in their own thread. The organizer's confirmation says names are drawn, not who has whom. The assignments are stored in the database, so whoever runs the server could query them, but no message or page shows them.
@@ -127,6 +136,7 @@ The home, join and group pages share a favicon (`favicon.ico` and `favicon.svg`)
 - `lib/brain.js` takes one inbound text and returns the texts to send, with no network calls. The Linq webhook, the web tester and the tests all run it.
 - `lib/intent.js` maps plain-English phrases and command typos to commands with fixed rules.
 - The draw tries up to 400 shuffles for a single loop through everyone that respects exclusions both ways. If none fits, a matching search (augmenting paths) finds any valid assignment, or Santa tells the organizer why none exists.
+- `lib/contact-card.js` decides when to share Santa's contact card and holds the setup script's logic.
 - `lib/linq.js` verifies webhooks, routes each text to a chat or a handle, delivers, retries refused sends as plain text, and logs failures with a hashed recipient.
 - `lib/privacy.js` holds redaction, the live mirror allowlist, handle hashing and the event user count.
 - `lib/store.js` has an in-memory store for tests and a Postgres store for the live line. Exchanges are JSON rows with a version number, and an update only lands if the version still matches (retried up to 6 times), so two people joining at once both count.
@@ -156,6 +166,8 @@ Environment variables:
 | `MS_PROJECT_ID` | Merry Shipmas user count (optional) |
 | `MS_INGEST_KEY` | Merry Shipmas user count, and the key for the feedback and sign-up hash (optional) |
 | `FEEDBACK_KEY` | Access key for `GET /api/feedback` |
+| `SANTA_CONTACT_CARD` | `off` stops sharing Santa's contact card (optional, on by default) |
+| `SANTA_CONTACT_IMAGE_URL` | Contact card photo URL for the setup script (optional, defaults to `SITE_URL` + `/santa-contact.png`) |
 
 Deploy:
 
@@ -163,12 +175,14 @@ Deploy:
 2. Put `LINQ_API_KEY` in `.env.local`, plus `LINQ_NUMBER` if the account has more than one number. `.env*` is gitignored.
 3. Run `SITE_URL=https://your-app.vercel.app scripts/connect-linq.sh`. It lists the account's numbers, subscribes `message.received` to `/api/webhook`, saves `LINQ_API_KEY`, `LINQ_NUMBER` and `LINQ_WEBHOOK_SECRET` to Vercel production, redeploys and prints `/api/health`. It never prints secrets. It needs `curl` and `python3`, and its `sed -i ''` line is the macOS form.
 4. Check that `/api/health` shows `"linq": true` and `"db": "ok"`, then text START to your number.
+5. Once deployed, set up the contact card: `node scripts/setup-contact-card.mjs --dry-run`, then without `--dry-run` (see [Contact card](#contact-card-santa-name-and-photo)).
 
 ## Tests
 
-`npm test` runs 66 tests in 7 files with Node's built-in test runner, and all 66 pass. Linq sends are stubbed and recorded, and webhooks are signed with a test secret, so nothing leaves the machine.
+`npm test` runs 75 tests in 8 files with Node's built-in test runner, and all 75 pass. Linq sends are stubbed and recorded, and webhooks are signed with a test secret, so nothing leaves the machine.
 
 - `test/brain.test.js` (23): budgets in words, plain-English dates, past dates, names with accents and how Santa's number is written; the draw gives nobody themselves, respects exclusions and finds a valid draw whenever one exists; a full exchange through NEW, JOIN, WISH, DRAW, ASK, ANSWER, BOUGHT and REMIND; STOP during a setup, and how DRAW, REMIND, ASK and ANSWER treat people who stopped; EXCLUDE refusing a rule that would make DRAW impossible; plain-English phrases and typos; the YES offer for unmatched questions; FEEDBACK and when Santa asks for it; someone in two exchanges.
+- `test/contact-card.test.js` (9): the contact card is shared once after a 1:1 reply and after the replies, not again within 24 hours, and again after; never in groups, when nothing reached the chat, or after STOP; a failing share (404/2012, 429, 5xx, a throw, a store error) never fails the webhook and logs no number; the `SANTA_CONTACT_CARD=off` kill switch; the per-chat claim; the setup script's dry run, create, update and skip.
 - `test/group.test.js` (10): signed group webhooks through `api/webhook.js`. Replies land in the group chat, chatter gets no reply and never reaches the mirror, "who's in" shows only a count and first names, group DRAW is refused, a private DRAW tells the group only that names are drawn, REMIND names nobody, STOP mutes one group, @mentions read as commands, and the Error 2008 rule holds.
 - `test/invite.test.js` (4): `/api/invite` answers 30 lookups per 10 minutes, then returns 429 with `Retry-After` until the next window; 10 lookups of codes that don't exist cut a client off, while real and drawn codes never count as misses; the rate counters hold only a keyed hash of the IP.
 - `test/intent.test.js` (3): edit distance, phrases mapped to commands, and typos read only when it is safe.
