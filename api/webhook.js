@@ -1,5 +1,6 @@
 import { handle } from "../lib/brain.js";
 import { verifyWebhook, deliver } from "../lib/linq.js";
+import { maybeShareCard } from "../lib/contact-card.js";
 import { mirrorIn, mirrorOut, pingUser, redact } from "../lib/privacy.js";
 import { getStore, ctx, json } from "../lib/runtime.js";
 
@@ -78,6 +79,8 @@ export async function POST(request) {
   const telemetry = !inbound.isGroup || actions.length ? pingUser(inbound.from) : null;
   // Sends are never retried by a 500: some texts may already be out. Failed sends are logged in deliver.
   const results = await deliver(actions, inbound);
+  // After the replies are out: offer Santa's name and photo in this 1:1, at most once a day. Never throws.
+  await maybeShareCard(store, inbound, results);
   await telemetry;
   return json({ ok: true, sent: results.length, failed: results.filter((r) => !r.ok).length, ms: Date.now() - t0 });
 }
